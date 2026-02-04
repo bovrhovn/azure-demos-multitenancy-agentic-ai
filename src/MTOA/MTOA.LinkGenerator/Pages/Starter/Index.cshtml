@@ -1,0 +1,387 @@
+﻿@page
+@using MTOA.LinkGenerator.User
+@using MTOA.Shared
+@model IndexPageModel
+@inject IConfiguration Configuration
+@inject IUserDataContext UserDataContext
+@{
+    var apiBaseUrl = Configuration["LINKGENERATOR_API_REST_API"];
+    ViewData["Title"] = "Generate links wizard";
+}
+
+<div id="app">
+    <p class="text-muted font-weight-medium p-4" v-if="message">{{ message }}</p>
+    <v-skeleton-loader type="article" v-if="isLoading"></v-skeleton-loader>
+    <div v-else>
+        <div class="row mb-3">
+            <v-select
+                label="Pick a category to get started"
+                :items="categories"
+                item-title="name"
+                v-model="selectedCategory"
+            ></v-select>
+        </div>
+        <div class="row mb-3">
+            <v-text-field
+                hint="Press Enter to add topic"
+                label="Add topic manually and then press Enter OR click icon to generate topics with AI help"
+                clearable
+                v-on:keyup.enter="addTopic">
+                <template v-slot:append>
+                    <v-btn icon="fa-solid fa-arrow-up-right-dots" v-on:click="generateTopics"></v-btn>
+                </template>
+            </v-text-field>
+        </div>
+        <div class="row align-items-center mb-3">
+            <v-card v-if="topics.length > 0">
+                <v-list-item
+                    v-for="(item, index) in topics"
+                    :key="index">
+                    <v-row class="align-center" no-gutters>
+                        <v-col cols="auto">
+                            <v-list-item-title>{{ item }}</v-list-item-title>
+                        </v-col>
+                        <v-col class="text-right">
+                            <v-btn icon size="small" variant="text" v-on:click="removeDataItem(index,'topics')"
+                                   aria-label="Remove">
+                                <v-icon icon="fa-solid fa-x" class="cursor-pointer"/>
+                            </v-btn>
+                        </v-col>
+                    </v-row>
+                </v-list-item>
+            </v-card>
+            <p class="text-info" v-else>List is empty</p>
+        </div>
+        <button class="btn btn-success btn-lg" v-if="topics.length > 0" v-on:click="generateLinks">Generate link
+            collection <i class="fa-solid fa-gear"></i></button>
+    </div>
+    <hr>
+    <div v-if="areLinksLoading" class="m-5">
+        <v-skeleton-loader :elevation="6" color="information" type="card"></v-skeleton-loader>
+    </div>
+    <div class="row mt-4" v-else>
+        <div v-if="links.length > 0">
+            <v-data-table
+                :headers="headers"
+                :hide-default-footer="links.length < 10"
+                item-value="index"
+                next-icon="fa-solid fa-chevron-right"
+                prev-icon="fa-solid fa-chevron-left"
+                :items="links">
+                <template v-slot:item="{ item }">
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.description }}</td>
+                        <td>{{ item.linkUrl }}</td>
+                        <td>{{ item.datePublished }}</td>
+                        <td class="text-end">
+                            <v-icon color="medium-emphasis" icon="fa-solid fa-trash" size="small"
+                                    v-on:click="removeDataItem(item.index,'links')"></v-icon>
+                        </td>
+                    </tr>
+                </template>
+            </v-data-table>
+
+            @if (User.Identity is { IsAuthenticated: true })
+            {
+                <v-layout class="overflow-visible" style="height: 56px;">
+                    <v-bottom-navigation
+                        color="indigo">
+                        <v-btn v-on:click="addGroup">
+                            <v-icon>fa-solid fa-address-card</v-icon>
+                            Save to database
+                        </v-btn>
+                        <v-btn v-on:click="copyToClipboard">
+                            <v-icon>fa-solid fa-copy</v-icon>
+                            To clipboard
+                        </v-btn>
+                    </v-bottom-navigation>
+                </v-layout>
+                <v-dialog v-model="dialog" max-width="500">
+                    <v-card
+                        :subtitle="`Save to database`"
+                        :title="`Adding new group`">
+                        <template v-slot:text>
+                            <v-row>
+                                <v-col cols="12">
+                                    <v-text-field v-model="formModel.name" label="Group name"></v-text-field>
+                                </v-col>
+                                <v-col cols="12">
+                                    <v-text-field v-model="formModel.desc" label="Description"></v-text-field>
+                                </v-col>
+                                <v-col cols="12">
+                                    <v-checkbox v-model="formModel.isPublic" label="Is public"
+                                                :true-icon="'fa-solid fa-square-check'"
+                                                :false-icon="'fa-solid fa-square'"
+                                                :indeterminate-icon="'fa-solid fa-square'"
+                                                :key="formModel.isPublic ? 'cb-on' : 'cb-off'"
+                                    ></v-checkbox>
+                                </v-col>
+                            </v-row>
+                        </template>
+                        <v-divider></v-divider>
+                        <v-card-actions class="bg-surface-light">
+                            <v-btn text="Cancel" variant="plain" v-on:click="dialog = false"></v-btn>
+                            <v-spacer></v-spacer>
+                            <v-btn text="Save" variant="plain" v-on:click="callSaveToDatabase"></v-btn>
+                        </v-card-actions>
+                    </v-card>
+                </v-dialog>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_VueJs")
+    @await Html.PartialAsync("_Vuetify")
+
+    <script type="text/javascript">
+        const {createApp, ref, shallowRef, toRef, watch} = Vue;
+        const {createVuetify} = Vuetify;
+        const vuetify = createVuetify({
+            icons: {
+                defaultSet: 'fa',
+                sets: {
+                    fa: {component: (props) => Vue.h('i', {class: props.icon})}
+                }
+            }
+        });
+        let message = ref('');
+        const formModel = ref(createNewRecord());
+        let dialog = shallowRef(false);
+        const isLoading = ref(false);
+        const areLinksLoading = ref(false);
+        const topics = ref([]);
+        const categories = ref([]);
+        const links = ref([]);
+        const headers = [
+            {title: 'Title', key: 'title', align: 'start', sortable: true},
+            {title: 'Description', key: 'description', align: 'start', sortable: true},
+            {title: 'Link', key: 'linkUrl', align: 'start', sortable: true},
+            {title: 'Last updated', key: 'datePublished', align: 'center', sortable: true},
+            {title: 'Actions', key: 'actions', align: 'end', sortable: false}
+        ];
+        const selectedCategory = ref(null);
+        const app = createApp({
+            setup() {
+                return {
+                    message,
+                    isLoading,
+                    topics,
+                    categories,
+                    links,
+                    areLinksLoading,
+                    selectedCategory,
+                    headers,
+                    dialog,
+                    formModel,
+                    generateTopics,
+                    generateLinks,
+                    addTopic,
+                    loadCategories,
+                    addGroup,
+                    copyToClipboard,
+                    removeDataItem,
+                    createNewRecord,
+                    callSaveToDatabase
+                }
+            },
+            mounted() {
+                loadCategories();
+            },
+            computed: {
+                pageCount() {
+                    return Math.ceil(this.links.length / this.itemsPerPage)
+                }
+            }
+        });
+        app.use(vuetify).mount('#app');
+
+        function createNewRecord() {
+            return {
+                name: '',
+                desc: '',
+                isPublic: true
+            }
+        }
+
+        function callSaveToDatabase() {
+            let userId = '@UserDataContext.GetCurrentUser().UserId';
+            let recordToSave = {
+                name: formModel.value.name,
+                description: formModel.value.desc,
+                isPublic: formModel.value.isPublic,
+                userId: userId,
+                linkItems: links.value
+            };
+            const url = '@apiBaseUrl/@ApiRouteNames.GroupBaseRoute/@ApiRouteNames.AddOrUpdateGroupRoute';
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(recordToSave)
+            }).then(response => {
+                if (!response.ok) {
+                    console.log("There has been an error while saving data to the server.");
+                    message.value = '';
+                    return Promise.reject(response);
+                }
+                return response.ok;
+            }).then(data => {
+                    console.log('Group saved successfully:', data);
+                    message.value = 'Group saved successfully!';
+                    setTimeout(() => {
+                        message.value = '';
+                    }, 2000);
+                })
+                .catch(error => {
+                    console.error('Error saving group:', error);
+                    message.value = 'Error saving group: ' + error.message;
+                });
+            dialog.value = false;
+        }
+
+        function addGroup() {
+            formModel.value = createNewRecord();
+            dialog.value = true;
+        }
+
+        function removeDataItem(index, datasource) {
+            if (datasource === 'links') {
+                links.value.splice(index, 1);
+            } else if (datasource === 'topics') {
+                topics.value.splice(index, 1);
+            } else {
+                console.error('Unknown datasource: ' + datasource);
+            }
+        }
+
+        function copyToClipboard() {
+            let textToCopy = links.value.map(link => `${link.title}\n${link.description}\n${link.linkUrl}\n`).join('\n');
+            navigator.clipboard.writeText(textToCopy)
+                .then(() => {
+                    message.value = 'Links copied to clipboard!';
+                    setTimeout(() => {
+                        message.value = '';
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('Could not copy text: ', err);
+                    message.value = 'Failed to copy links to clipboard.';
+                });
+        }
+
+        function generateLinks() {
+            areLinksLoading.value = true;
+            message.value = "Generating links";
+            let currentCategory = selectedCategory.value.name;
+            console.log(currentCategory);
+            let requestToGenerate = {
+                category: currentCategory,
+                topics: topics.value
+            };
+            console.log('Request to generate links:', requestToGenerate);
+            const url = '@apiBaseUrl/@ApiRouteNames.GenerationBaseRoute/@ApiRouteNames.LinkGenerationRoute';
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestToGenerate)
+            }).then(response => {
+                if (!response.ok) {
+                    areLinksLoading.value = false;
+                    message.value = "";
+                    return Promise.reject(response);
+                }
+                message.value = "receiving response from server...";
+                return response.json();
+            })
+                .then(data => {
+                    links.value = data;
+                    areLinksLoading.value = false;
+                    //console.table(data);
+                    message.value = "";
+                })
+                .catch(error => {
+                    console.error('Error generating links:', error);
+                    areLinksLoading.value = false;
+                    message.value = error.message;
+                });
+        }
+
+        function loadCategories() {
+            const url = '@Url.Page("/Starter/Index", "Categories")';
+            message.value = 'Loading categories from server...';
+            isLoading.value = true;
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        console.log("There has been an error while fetching data from the server.");
+                        isLoading.value = false;
+                        message.value = '';
+                        return Promise.reject(response);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    categories.value = data;
+                    message.value = '';
+                    selectedCategory.value = categories.value[0];
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error fetching categories:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+
+        function addTopic(event) {
+            message.value = '';
+            const topic = event.target.value.trim();
+            if (topic) {
+                if (!topics.value.some(currentTopic => currentTopic === topic))
+                    topics.value.push(topic);
+            }
+            event.target.value = '';
+        }
+
+        function generateTopics() {
+            message.value = 'Generating topics...';
+            isLoading.value = true;
+            const url = '@apiBaseUrl/@ApiRouteNames.AIBaseRoute/@ApiRouteNames.CategoryRecommendationsRoute?category=' + selectedCategory.value;
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        console.log("There has been an error while fetching data from the server.");
+                        isLoading.value = false;
+                        message.value = '';
+                        return Promise.reject(response);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    data.forEach(topic => {
+                        if (!topics.value.some(currentTopic => currentTopic === topic))
+                            topics.value.push(topic);
+                    });
+                    message.value = '';
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error generating topics:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+    </script>
+}
+
+@section Head
+{
+    @await Html.PartialAsync("_VuetifyStyles")
+}

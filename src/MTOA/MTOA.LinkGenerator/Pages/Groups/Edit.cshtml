@@ -1,0 +1,342 @@
+﻿@page "{groupId}"
+@using MTOA.LinkGenerator.User
+@using MTOA.Shared
+@model EditPageModel
+@inject IConfiguration Configuration
+@inject IUserDataContext UserDataContext
+@{
+    var apiBaseUrl = Configuration["LINKGENERATOR_API_REST_API"];
+    ViewData["Title"] = "Edit group";
+}
+<div id="app">
+    <p class="text-muted font-weight-medium p-4" v-if="message">{{ message }}</p>
+    <v-row>
+        <v-col cols="12">
+            <v-text-field v-model="groupModel.name" label="Group name"></v-text-field>
+        </v-col>
+        <v-col cols="12">
+            <v-text-field v-model="groupModel.description" label="Group description"></v-text-field>
+        </v-col>
+        <v-col cols="12">
+            <v-checkbox v-model="groupModel.isPublic" label="Is public"
+                        :true-icon="'fa-solid fa-square-check'"
+                        :false-icon="'fa-solid fa-square'"
+                        :indeterminate-icon="'fa-solid fa-square'"
+                        :key="groupModel.isPublic ? 'cb-on' : 'cb-off'"
+            ></v-checkbox>
+        </v-col>
+    </v-row>
+    <v-row class="mb-3 justify-end">
+        <v-btn color="primary" v-on:click="addLink">
+            Add link
+            <v-icon color="medium-emphasis" icon="fa-solid fa-plus"></v-icon>
+        </v-btn>
+    </v-row>
+    <v-row class="mb-3">
+        <div v-if="links.length > 0">
+            <v-data-table
+                :headers="headers"
+                :hide-default-footer="links.length < 10"
+                item-value="linkItemId"
+                next-icon="fa-solid fa-chevron-right"
+                prev-icon="fa-solid fa-chevron-left"
+                :items="links">
+                <template v-slot:item="{ item }">
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td class="text-wrap w-50">{{ item.description }}</td>
+                        <td><a :href="item.sourceLink">{{ item.sourceLink }}</a></td>
+                        <td class="text-center">
+                            {{ new Date(item.lastUpdated).toLocaleDateString('sl-SI', {dateStyle: 'short'}) }}
+                        </td>
+                        <td class="text-center">
+                            <v-btn icon="fa-solid fa-pencil" density="compact"
+                                   v-on:click="editLink(item.linkItemId)"></v-btn>
+                            &nbsp;&nbsp;
+                            <v-icon color="medium-emphasis" icon="fa-solid fa-trash" size="small"
+                                    v-on:click="removeDataItem(item.linkItemId)"></v-icon>
+                        </td>
+                    </tr>
+                </template>
+            </v-data-table>
+        </div>
+        <div v-else>
+            <p class="text-muted text-center font-weight-bold">No links
+                in this group. Click <b>Add link</b> to get started.</p>
+        </div>
+    </v-row>
+    <v-row class="m-3" justify="end" align="center">
+        <v-btn v-on:click="saveGroup" color="primary" :loading="isLoading">
+            Save changes&nbsp;
+            <v-icon color="medium-emphasis" icon="fa-solid fa-pencil"></v-icon>
+        </v-btn>
+        <a class="ml-2" asp-page="/Groups/Index">Cancel and go back</a>
+    </v-row>
+    <v-dialog v-model="dialog" max-width="500">
+        <v-card
+            :subtitle="`${isEditing ? 'Update' : 'Create'} link`"
+            :title="`${isEditing ? 'Edit' : 'Add'} a link to the group`">
+            <template v-slot:text>
+                <v-row>
+                    <v-col cols="12">
+                        <v-text-field v-model="linkModel.name" label="Link name"></v-text-field>
+                    </v-col>
+                    <v-col cols="12" v-if="isEditing">
+                        <v-text-field v-model="linkModel.description" label="Link description"></v-text-field>
+                    </v-col>
+                    <v-col cols="12">
+                        <v-text-field v-model="linkModel.sourceLink" label="Link URL"></v-text-field>
+                    </v-col>
+                </v-row>
+            </template>
+            <v-divider></v-divider>
+            <v-card-actions class="bg-surface-light">
+                <template v-if="isLoading">
+                    <div class="d-flex align-center justify-center w-100 py-2">
+                        <v-progress-circular indeterminate size="16" class="mr-2" />
+                        <span class="text-medium-emphasis">Saving link .....</span>
+                    </div>
+                </template>
+                <template v-else>
+                    <v-btn variant="plain" v-on:click="dialog = false">Cancel</v-btn>
+                    <v-spacer />
+                    <v-btn variant="plain" v-on:click="saveLink">Save link</v-btn>
+                </template>
+            </v-card-actions>
+        </v-card>
+    </v-dialog>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_VueJs")
+    @await Html.PartialAsync("_Vuetify")
+
+    <script type="text/javascript">
+        const {createApp, ref, shallowRef, toRef} = Vue;
+        const {createVuetify} = Vuetify;
+        const vuetify = createVuetify({
+            icons: {
+                defaultSet: 'fa',
+                sets: {
+                    fa: {component: (props) => Vue.h('i', {class: props.icon})}
+                }
+            }
+        });
+        let message = ref('');
+        //const currentGroupId = ref('');
+        const isLoading = ref(false);
+        const groupModel = ref(createGroupModel());
+        const linkModel = ref(createNewLink());
+        let dialog = shallowRef(false);
+        const isEditing = toRef(() => !!linkModel.value.linkItemId);
+        const links = ref([]);
+        const headers = [
+            {title: 'Title', key: 'name', align: 'start', sortable: true},
+            {title: 'Description', key: 'description', align: 'start', sortable: true},
+            {title: 'Link', key: 'sourceLink', align: 'start', sortable: true},
+            {title: 'Last updated', key: 'lastUpdated', align: 'center', sortable: true},
+            {title: 'Actions', key: 'actions', align: 'center', sortable: false}
+        ];
+        const app = createApp({
+            setup() {
+                return {
+                    message,
+                    isLoading,
+                    headers,
+                    groupModel,
+                    linkModel,
+                    isEditing,
+                    links,
+                    dialog,
+                    loadData,
+                    createGroupModel,
+                    removeDataItem,
+                    saveGroup,
+                    createNewLink,
+                    addLink,
+                    saveLink,
+                    editLink
+                }
+            },
+            mounted() {
+                loadData();
+            },
+            computed: {
+                pageCount() {
+                    return Math.ceil(this.groups.length / this.itemsPerPage)
+                }
+            }
+        });
+        app.use(vuetify).mount('#app');
+
+        function createNewLink() {
+            return {
+                linkItemId: '',
+                name: '',
+                description: '',
+                sourceLink: ''
+            };
+        }
+
+        function saveLink() {
+            console.log("Saving link...");
+            if (isEditing.value) {
+                const index = links.value.findIndex(currentLink => currentLink.linkItemId === linkModel.value.linkItemId);
+                let selectedLink = links.value[index];
+                if (linkModel.value.sourceLink === selectedLink.sourceLink) {
+                    links.value[index].name = linkModel.value.name;
+                    links.value[index].description = linkModel.value.description;
+                    dialog.value = false;
+                    return;
+                }
+            }
+            // New link or URL changed, generate new data
+            const newLinkItem = {
+                linkItemId: linkModel.value.linkItemId || '',
+                name: linkModel.value.name,
+                sourceLink: linkModel.value.sourceLink,
+                groupId: groupModel.value.groupId
+            };
+            const url = '@apiBaseUrl/@ApiRouteNames.GroupBaseRoute/@ApiRouteNames.AddLinkToGroupRoute';
+            message.value = 'Saving link to server...';
+            isLoading.value = true;
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(newLinkItem)
+            }).then(response => {
+                if (!response.ok) {
+                    console.log("There has been an error while saving link to the server.");
+                    isLoading.value = false;
+                    message.value = '';
+                    return Promise.reject(response);
+                }
+                return response.json();
+            }).then(data => {
+                if (isEditing.value) {
+                    const index = links.value.findIndex(currentLink => currentLink.linkItemId === linkModel.value.linkItemId);
+                    links.value[index] = data;
+                } else {
+                    links.value.push(data);
+                }
+            }).then(_ => {
+                message.value = 'Link saved successfully.';
+                isLoading.value = false;
+                dialog.value = false;
+            }).catch(error => {
+                console.error('Error saving link:', error);
+                message.value = '';
+                isLoading.value = false;
+            });
+        }
+
+        function addLink() {
+            linkModel.value = createNewLink();
+            dialog.value = true;
+        }
+
+        function editLink(linkItemId) {
+            const found = links.value.find(currentLink => currentLink.linkItemId === linkItemId);
+            linkModel.value = {
+                linkItemId: linkItemId,
+                name: found.name,
+                description: found.description,
+                sourceLink: found.sourceLink
+            }
+            dialog.value = true;
+        }
+
+        function saveGroup() {
+            const url = '@apiBaseUrl/@ApiRouteNames.GroupBaseRoute/@ApiRouteNames.AddOrUpdateGroupRoute';
+            let userId = '@UserDataContext.GetCurrentUser().UserId';
+            const payload = {
+                groupId: this.groupId,
+                name: groupModel.value.name,
+                description: groupModel.value.description,
+                userId: userId,
+                isPublic: groupModel.value.isPublic,
+                linkItems: links.value
+            };
+            message.value = 'Saving group and links to server...';
+            isLoading.value = true;
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            }).then(response => {
+                if (!response.ok) {
+                    console.log("There has been an error while saving data to the server.");
+                    isLoading.value = false;
+                    message.value = '';
+                    return Promise.reject(response);
+                }
+                return response.ok;
+            })
+                .then(_ => {
+                    message.value = 'Group saved successfully.';
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error saving group:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+
+        function removeDataItem(linkItemId) {
+            const index = links.value.findIndex(currentLink => currentLink.linkItemId === linkItemId);
+            links.value.splice(index, 1);
+        }
+
+        function createGroupModel() {
+            return {
+                groupId: '',
+                name: '',
+                description: '',
+                isPublic: true
+            }
+        }
+
+        function loadData() {
+            const url = '@Url.Page("/Groups/Edit", "GroupDetail")';
+            message.value = 'Loading group and links from server...';
+            isLoading.value = true;
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        console.log("There has been an error while fetching data from the server.");
+                        isLoading.value = false;
+                        message.value = '';
+                        return Promise.reject(response);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    groupModel.value = {
+                        groupId: data.groupId,
+                        name: data.name,
+                        description: data.description,
+                        isPublic: data.isPublic
+                    };
+                    links.value = data.linkItems;
+                    message.value = '';
+                    document.title = "Edit " + data.name;
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error fetching links for group:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+    </script>
+}
+
+@section Head
+{
+    @await Html.PartialAsync("_VuetifyStyles")
+}

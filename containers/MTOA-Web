@@ -1,0 +1,27 @@
+﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+WORKDIR /app
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG BUILD_CONFIGURATION=Release
+WORKDIR /src
+COPY ["MTOA.LinkGenerator/MTOA.LinkGenerator.csproj", "MTOA.LinkGenerator/"]
+COPY ["MTOA.ServiceDefaults/MTOA.ServiceDefaults.csproj", "MTOA.ServiceDefaults/"]
+COPY ["MTOA.Data.SQL/MTOA.Data.SQL.csproj", "MTOA.Data.SQL/"]
+COPY ["MTOA.Interfaces/MTOA.Interfaces.csproj", "MTOA.Interfaces/"]
+COPY ["MTOA.Entities/MTOA.Entities.csproj", "MTOA.Entities/"]
+COPY ["MTOA.Shared/MTOA.Shared.csproj", "MTOA.Shared/"]
+COPY ["MTOA.GeneralServices/MTOA.GeneralServices.csproj", "MTOA.GeneralServices/"]
+RUN dotnet restore "MTOA.LinkGenerator/MTOA.LinkGenerator.csproj"
+COPY . .
+WORKDIR "/src/MTOA.LinkGenerator"
+RUN dotnet build "./MTOA.LinkGenerator.csproj" -c $BUILD_CONFIGURATION -o /app/build
+
+FROM build AS publish
+ARG BUILD_CONFIGURATION=Release
+RUN dotnet publish "./MTOA.LinkGenerator.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
+ENTRYPOINT ["dotnet", "MTOA.LinkGenerator.dll"]

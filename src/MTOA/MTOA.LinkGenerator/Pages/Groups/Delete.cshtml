@@ -1,0 +1,22 @@
+﻿@page "{groupId}"
+@using MTOA.LinkGenerator.Helpers
+@model MTOA.LinkGenerator.Pages.Groups.DeletePageModel
+
+@{
+    var name = Model.GroupToDelete.Name;
+    ViewData["Title"] = "Delete Group " + name ;
+}
+@if (TempData[StringHelper.MessageInfo] != null)
+{
+    <div class="alert alert-info" role="alert">
+        @TempData[StringHelper.MessageInfo]
+    </div>
+}
+<h1>Delete @name created at @Model.GroupToDelete.DateCreated.ToShortDateString()</h1>
+<p class="text-danger">This action cannot be undone! All links (@Model.GroupToDelete.LinkItems.Count) associated with this group will also be deleted.</p>
+<form method="post">
+    <input type="hidden" asp-for="GroupToDelete.GroupId" />
+    <button class="btn btn-danger">Delete Group <i class="fa-solid fa-trash"></i></button>
+    &nbsp;&nbsp;
+    <a asp-page="/Groups/Index" class="btn btn-secondary">Cancel <i class="fa-solid fa-ban"></i></a>
+</form>

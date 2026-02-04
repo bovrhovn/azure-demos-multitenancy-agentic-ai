@@ -1,0 +1,7 @@
+### check health endpoint
+GET {{baseurl}}/health
+Accept: application/json
+
+### check liveness endpoint
+GET {{baseurl}}/live
+Accept: application/json

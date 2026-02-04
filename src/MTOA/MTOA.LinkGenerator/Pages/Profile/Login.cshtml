@@ -1,0 +1,23 @@
+﻿@page
+@model LoginPageModel
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<form method="post">
+    <div class="mb-3">
+        <label asp-for="LoginModel.Email" class="form-label">Email address</label>
+        <input type="email" class="form-control" asp-for="LoginModel.Email" aria-describedby="emailHelp">
+        <div id="emailHelp" class="form-text">Enter email provided by administrator.</div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="LoginModel.Password" class="form-label">Password</label>
+        <input type="password" class="form-control" asp-for="LoginModel.Password">
+    </div>
+    <div class="mb-3 form-check">
+        <input type="checkbox" class="form-check-input" asp-for="LoginModel.RememberMe">
+        <label class="form-check-label" asp-for="LoginModel.RememberMe">Remember me?</label>
+    </div>
+    <button type="submit" class="btn btn-primary">Login me in <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
+</form>

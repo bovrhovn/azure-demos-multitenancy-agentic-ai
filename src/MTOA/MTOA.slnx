@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/Bootstrap/">
+    <Project Path="MTOA.Entities/MTOA.Entities.csproj" />
+    <Project Path="MTOA.GeneralServices/MTOA.GeneralServices.csproj" />
+    <Project Path="MTOA.Interfaces/MTOA.Interfaces.csproj" />
+  </Folder>
+  <Folder Name="/Data/">
+    <Project Path="MTOA.Data.AI/MTOA.Data.AI.csproj" />
+    <Project Path="MTOA.Data.SQL/MTOA.Data.SQL.csproj" />
+  </Folder>
+  <Folder Name="/Misc/">
+    <File Path="../../README.md" />
+  </Folder>
+  <Folder Name="/Orchestration/">
+    <Project Path="MTOA.AppHost/MTOA.AppHost.csproj" />
+    <Project Path="MTOA.ServiceDefaults/MTOA.ServiceDefaults.csproj" />
+    <Project Path="MTOA.Shared/MTOA.Shared.csproj" />
+  </Folder>
+  <Folder Name="/Web/">
+    <Project Path="MTOA.LinkGenerator.Api/MTOA.LinkGenerator.Api.csproj" />
+    <Project Path="MTOA.LinkGenerator/MTOA.LinkGenerator.csproj" />
+  </Folder>
+</Solution>

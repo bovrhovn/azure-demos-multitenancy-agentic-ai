@@ -1,0 +1,20 @@
+### get recommendations by category
+GET {{baseurl}}/ai/recommendations?category=azure
+Accept: text/plain
+x-api-key: {{apiKey}}
+
+### get links based on topics
+POST {{baseurl}}/generate/links
+Accept: application/json
+x-api-key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "topics": [
+    "machine learning",
+    "cloud computing",
+    "data science"
+  ],
+  "category": "Azure"
+}
+

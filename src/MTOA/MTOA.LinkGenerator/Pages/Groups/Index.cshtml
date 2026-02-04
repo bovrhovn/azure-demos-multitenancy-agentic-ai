@@ -1,0 +1,167 @@
+﻿@page
+@model IndexPageModel
+
+@{
+    ViewData["Title"] = "Links";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="float-end mt-2 mb-2">
+            <a asp-page="/Starter/Index"
+               class="btn btn-success">
+                Create new <i class="fas fa-plus"></i>
+            </a>
+        </div>
+    </div>
+</div>
+<div id="app">
+    <p class="text-muted font-weight-medium p-4" v-if="message">{{ message }}</p>
+    <div class="form-floating mb-3">
+        <input type="search" class="form-control" id="tbQuery"
+               tabindex="0" autofocus v-model="query" placeholder="filter groups">
+        <label for="tbQuery">Enter search term to filter presented data and press Enter</label>
+    </div>
+    <div v-if="isLoading" class="m-5">
+        <v-skeleton-loader :elevation="6" color="information" type="card"></v-skeleton-loader>
+    </div>
+    <div class="row mt-4" v-else>
+        <div v-if="groups.length > 0">
+            <v-data-table :items="groups"
+                          item-value="groupId"
+                          next-icon="fa-solid fa-chevron-right"
+                          prev-icon="fa-solid fa-chevron-left"
+                          :search="query"
+                          :hide-default-footer="groups.length < 10"
+                          :headers="headers">
+                <template v-slot:item="{ item }">
+                    <tr>
+                        <td class="whitespace-nowrap">
+                        <span class="inline-flex items-center gap-2">
+                            <i v-if="item.isPublic"
+                                class="fa-solid fa-globe text-emerald-600"
+                                role="img"
+                                aria-label="Public"
+                                title="Public"></i>
+                            <i v-else
+                                class="fa-solid fa-lock text-slate-500"
+                                role="img"
+                                aria-label="Private"
+                                title="Private"></i>
+                            {{ item.name }}
+                        </span>
+                        </td>
+                        <td>
+                            {{ item.description.length > 30 ? item.description.substring(0, 30) + '***' : item.description
+                            }}
+                        </td>
+                        <td class="text-center">{{ item.linkCount }}</td>
+                        <td class="text-center">
+                            <v-btn icon="fa-solid fa-pencil" density="compact"
+                                   v-on:click="edit(item.groupId)"></v-btn>
+                            &nbsp;&nbsp;
+                            <v-btn icon="fa-solid fa-trash" class="ml-2" density="compact"
+                                   v-on:click="remove(item.name,item.groupId)"></v-btn>
+                        </td>
+                    </tr>
+                </template>
+            </v-data-table>
+        </div>
+        <div v-else>
+            <p class="text-muted text-center font-weight-bold">No data
+                from database. Click <b>Create new</b> to get started.</p>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_VueJs")
+    @await Html.PartialAsync("_Vuetify")
+
+    <script type="text/javascript">
+        const {createApp, ref} = Vue;
+        const {createVuetify} = Vuetify;
+        const vuetify = createVuetify({
+            icons: {
+                defaultSet: 'fa',
+                sets: {
+                    fa: {component: (props) => Vue.h('i', {class: props.icon})}
+                }
+            }
+        });
+        let message = ref('');
+        const query = ref('');        
+        const isLoading = ref(false);
+        const groups = ref([]);
+        const headers = [
+            {title: 'Name', key: 'name', align: 'start', sortable: true},
+            {title: 'Description', key: 'description', align: 'start', sortable: true},
+            {title: 'Link count', key: 'linkCount', align: 'center', sortable: true},
+            {title: 'Actions', key: 'actions', align: 'center', sortable: false}
+        ];
+        const app = createApp({
+            setup() {
+                return {
+                    message,
+                    isLoading,
+                    headers,
+                    groups,
+                    query,
+                    loadData,
+                    remove,
+                    edit
+                }
+            },
+            mounted() {
+                loadData();
+            },
+            computed: {
+                pageCount() {
+                    return Math.ceil(this.groups.length / this.itemsPerPage)
+                }
+            }
+        });
+        app.use(vuetify).mount('#app');
+
+        function remove(name, groupId) {
+            window.location.replace('/Groups/Delete/' + groupId);
+        }
+
+        function edit(groupId) {
+            const url = '/Groups/Edit/' + groupId;
+            window.location.replace(url);
+        }
+
+        function loadData() {
+            const url = '@Url.Page("/Groups/Index", "Groups")';
+            message.value = 'Loading groups from server...';
+            isLoading.value = true;
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        console.log("There has been an error while fetching data from the server.");
+                        isLoading.value = false;
+                        message.value = '';
+                        return Promise.reject(response);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    groups.value = data;
+                    message.value = '';
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error fetching groups:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+    </script>
+}
+
+@section Head
+{
+    @await Html.PartialAsync("_VuetifyStyles")
+}
