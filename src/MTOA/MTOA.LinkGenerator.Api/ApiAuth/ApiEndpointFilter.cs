@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.Options;
-using MTOA.Shared;
+using MTOA.Shared.Options;
 
 namespace MTOA.LinkGenerator.Api.ApiAuth;
 

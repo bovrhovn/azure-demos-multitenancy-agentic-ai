@@ -12,14 +12,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
 using MTOA.Data.SQL.General;
 using MTOA.Data.SQL.Read;
 using MTOA.GeneralServices;
 using MTOA.Interfaces.General;
 using MTOA.Interfaces.Read;
-using MTOA.Shared;
+using MTOA.Shared.General;
+using MTOA.Shared.Options;
+using MTOA.Shared.Tenant;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -37,6 +38,8 @@ public static class ServiceDefaultsExtensions
             builder.ConfigureOpenTelemetry();
             builder.AddDefaultHealthChecks();
             builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ITenantContext, TenantContext>();
+            builder.Services.AddTransient<TenantContextMiddleware>();
             builder.Services.AddResponseCompression(options => options.Providers.Add<GzipCompressionProvider>());
             builder.Services.Configure<GzipCompressionProviderOptions>(compressionOptions =>
                 compressionOptions.Level = CompressionLevel.Optimal);
@@ -75,26 +78,24 @@ public static class ServiceDefaultsExtensions
             });
             return builder;
         }
-        
+
         public TBuilder AddDataServicesDefault()
         {
             var dataOptions = builder.Configuration.GetSection(DataOptions.SectionName).Get<DataOptions>()!;
             if (DataSourceService.From(dataOptions.DataSource) == DataSourceService.Default)
             {
-                builder.Services.AddSingleton<IDbConnection>(sp =>
-                {
-                    var opts = sp.GetRequiredService<IOptions<DataOptions>>().Value;
-                    return new SqlConnection(opts.ConnectionString);
-                });
+                builder.Services.AddSingleton<IDbConnection>(_ =>
+                    new SqlConnection(dataOptions.ConnectionString));
                 builder.Services.AddScoped<ISettingsService, SettingsService>();
                 builder.Services.AddScoped<IGroupReadRepository, GroupReadRepository>();
                 builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+                builder.Services.AddScoped<ITenantReadRepository, TenantReadRepository>();
             }
             else
             {
                 throw new NotSupportedException("Services are not implemented");
             }
-            
+
             var emailOptions = builder.Configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>()!;
             //adding email service
             builder.Services.AddScoped<IEmailService, AcsEmailService>(_ =>
@@ -133,6 +134,10 @@ public static class ServiceDefaultsExtensions
                 .ValidateOnStart();
             builder.Services.AddOptions<AuthApiOptions>()
                 .Bind(builder.Configuration.GetSection(AuthApiOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            builder.Services.AddOptions<AzureWebRestApi>()
+                .Bind(builder.Configuration.GetSection(AzureWebRestApi.SectionName))
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
             return builder;
@@ -191,11 +196,12 @@ public static class ServiceDefaultsExtensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        app.MapHealthChecks(GeneralStrings.HealthEndpointPath);
+        app.MapHealthChecks(GeneralStrings.HealthEndpointPath)
+            .AllowAnonymous();
         app.MapHealthChecks(GeneralStrings.AlivenessEndpointPath, new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains("live")
-        });
+        }).AllowAnonymous();
         return app;
     }
 }

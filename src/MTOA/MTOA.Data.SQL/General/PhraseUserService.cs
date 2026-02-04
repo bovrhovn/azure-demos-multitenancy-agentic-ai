@@ -1,13 +1,14 @@
-﻿using System.Data;
+﻿using System.Collections.Immutable;
+using System.Data;
 using Dapper;
 using Microsoft.Extensions.Logging;
 using MTOA.Entities;
 using MTOA.Interfaces.General;
-using MTOA.Shared;
+using MTOA.Shared.General;
 
 namespace MTOA.Data.SQL.General;
 
-public class PhraseUserService(IDbConnection connection, ILogger logger) : IUserService
+public class PhraseUserService(IDbConnection connection, ITenantContext tenantContext, ILogger logger) : IUserService
 {
     public async Task<ReturnObject<User>> LoginWithEmailAsync(string email, string password)
     {
@@ -28,12 +29,30 @@ public class PhraseUserService(IDbConnection connection, ILogger logger) : IUser
             if (PasswordHasher.VerifyPassword(currentUser.Phrase, password))
             {
                 logger.LogInformation("Login successful for email: {Email}", email);
+                var tenants = await connection
+                    .QueryAsync<Tenant>("SELECT T.TenantId, T.Name, T.Description " +
+                                        "FROM Tenants T " +
+                                        "JOIN User2Tenants UT on UT.TenantId=T.TenantId " +
+                                        "WHERE UT.UserId=@userId",
+                        new { userId = currentUser.UserId });
+                //check if existing in tenants
+                var currentTenantId = tenantContext.TenantId;
+                var singledInTenant = tenants.SingleOrDefault(currentTenant => currentTenantId == currentTenant.TenantId);
+                if (singledInTenant == null)
+                {
+                    logger.LogWarning("User {UserId} does not belong to tenant {TenantId}", currentUser.UserId, currentTenantId);
+                    return ReturnObject<User>.NotFound("Login failed: user does not belong to the current");
+                }
+                
                 var phraseUser = new PhraseUser
                 {
                     UserId = currentUser.UserId,
                     Email = currentUser.Email,
                     Phrase = "",
-                    FullName = currentUser.FullName
+                    FullName = currentUser.FullName,
+                    DateCreated = currentUser.DateCreated,
+                    Tenants = tenants.ToImmutableList(),
+                    SignedInTenant = singledInTenant
                 };
                 return ReturnObject<User>.Found(phraseUser);
             }

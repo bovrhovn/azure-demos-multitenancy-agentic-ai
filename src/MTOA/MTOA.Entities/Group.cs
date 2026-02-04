@@ -9,4 +9,5 @@ public class Group
     public DateTime DateCreated { get; set; }
     public required User User { get; set; }
     public List<LinkItem> LinkItems { get; set; } = [];
+    public required Tenant Tenant { get; set; }
 }

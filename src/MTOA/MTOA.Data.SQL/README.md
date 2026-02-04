@@ -83,6 +83,77 @@ MTOA.Data.SQL/
     └── PhraseUserService.cs
 ```
 
+## Repository Pattern Architecture
+
+```mermaid
+graph TB
+    subgraph "Interface Layer"
+        IReadRepo[IReadRepository&lt;T&gt;]
+        IDataRepo[IDataRepository&lt;T&gt;]
+        IGroupReadRepo[IGroupReadRepository]
+        ICategoryReadRepo[ICategoryReadRepository]
+        IGroupRepo[IGroupRepository]
+        IUserService[IUserService]
+        ISettingsService[ISettingsService]
+    end
+    
+    subgraph "Implementation Layer - Read Repositories"
+        GroupReadRepo[GroupReadRepository]
+        CategoryReadRepo[CategoryReadRepository]
+        
+        IGroupReadRepo -.implements.-> GroupReadRepo
+        ICategoryReadRepo -.implements.-> CategoryReadRepo
+    end
+    
+    subgraph "Implementation Layer - Data Repositories"
+        BaseRepo[BaseRepository&lt;T&gt;<br/>Abstract Base Class]
+        GroupRepo[GroupRepository]
+        
+        IDataRepo -.implements.-> BaseRepo
+        BaseRepo -.extended by.-> GroupRepo
+        IGroupRepo -.implements.-> GroupRepo
+        GroupReadRepo -.extended by.-> GroupRepo
+    end
+    
+    subgraph "Implementation Layer - Services"
+        PhraseUserSvc[PhraseUserService]
+        SettingsSvc[SettingsService]
+        
+        IUserService -.implements.-> PhraseUserSvc
+        ISettingsService -.implements.-> SettingsSvc
+    end
+    
+    subgraph "Data Access"
+        Dapper[Dapper ORM]
+        SQLServer[(SQL Server<br/>Database)]
+        
+        GroupReadRepo --> Dapper
+        CategoryReadRepo --> Dapper
+        GroupRepo --> Dapper
+        PhraseUserSvc --> Dapper
+        SettingsSvc --> Dapper
+        
+        Dapper --> SQLServer
+    end
+    
+    subgraph "Configuration"
+        DataOptions[DataOptions<br/>Connection String]
+        
+        BaseRepo --> DataOptions
+        GroupReadRepo --> DataOptions
+        CategoryReadRepo --> DataOptions
+        PhraseUserSvc --> DataOptions
+        SettingsSvc --> DataOptions
+    end
+    
+    style BaseRepo fill:#f9f
+    style GroupReadRepo fill:#bbf
+    style CategoryReadRepo fill:#bbf
+    style GroupRepo fill:#bbf
+    style PhraseUserSvc fill:#bfb
+    style SettingsSvc fill:#bfb
+```
+
 ## Dependencies
 
 ### Internal Projects
@@ -372,3 +443,35 @@ If migrating from Entity Framework Core:
 - [Interfaces Project](../MTOA.Interfaces/README.md)
 - [Entities Project](../MTOA.Entities/README.md)
 - [Shared Project](../MTOA.Shared/README.md)
+
+## Microsoft Documentation Resources
+
+### SQL Server and Azure SQL
+- [SQL Server documentation](https://learn.microsoft.com/sql/sql-server/)
+- [Azure SQL Database overview](https://learn.microsoft.com/azure/azure-sql/database/sql-database-paas-overview)
+- [Connect to and query Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/connect-query-content-reference-guide)
+- [Azure SQL Database security](https://learn.microsoft.com/azure/azure-sql/database/security-overview)
+
+### ADO.NET and Data Access
+- [ADO.NET overview](https://learn.microsoft.com/dotnet/framework/data/adonet/ado-net-overview)
+- [Retrieving and modifying data in ADO.NET](https://learn.microsoft.com/dotnet/framework/data/adonet/retrieving-and-modifying-data)
+- [Connection strings in ADO.NET](https://learn.microsoft.com/dotnet/framework/data/adonet/connection-strings)
+- [SQL Server and ADO.NET](https://learn.microsoft.com/dotnet/framework/data/adonet/sql/)
+
+### Dapper ORM
+- [Dapper - GitHub](https://github.com/DapperLib/Dapper)
+- [Dapper Tutorial](https://dappertutorial.net/)
+
+### Repository Pattern
+- [Repository pattern with Entity Framework](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design)
+- [The Repository pattern](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-implemenation-entity-framework-core)
+- [CQRS pattern](https://learn.microsoft.com/azure/architecture/patterns/cqrs)
+
+### Security Best Practices
+- [SQL injection prevention](https://learn.microsoft.com/sql/relational-databases/security/sql-injection)
+- [Connection string security](https://learn.microsoft.com/dotnet/framework/data/adonet/connection-strings-and-configuration-files)
+- [Azure Key Vault for secrets](https://learn.microsoft.com/azure/key-vault/general/overview)
+
+### Performance
+- [Performance tuning in Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/performance-guidance)
+- [Connection pooling in SQL Server](https://learn.microsoft.com/dotnet/framework/data/adonet/sql-server-connection-pooling)

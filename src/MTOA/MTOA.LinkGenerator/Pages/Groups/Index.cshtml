@@ -1,7 +1,10 @@
 ﻿@page
+@using MTOA.LinkGenerator.User
+@using MTOA.Shared.General
 @model IndexPageModel
-
+@inject IUserDataContext UserDataContext
 @{
+    var currentTenant = UserDataContext.GetCurrentUser().TenantId;
     ViewData["Title"] = "Links";
 }
 
@@ -80,6 +83,15 @@
     @await Html.PartialAsync("_Vuetify")
 
     <script type="text/javascript">
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+            let tenantId = '@currentTenant';
+            let tenantHeader = '@GeneralStrings.TenantIdHeader';
+            const headers = new Headers(init.headers || {});
+            if (tenantId) headers.set(tenantHeader, tenantId);
+
+            return originalFetch(input, {...init, headers});
+        };
         const {createApp, ref} = Vue;
         const {createVuetify} = Vuetify;
         const vuetify = createVuetify({

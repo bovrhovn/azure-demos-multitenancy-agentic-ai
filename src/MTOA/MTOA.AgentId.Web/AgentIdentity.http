@@ -1,0 +1,11 @@
+﻿### calling HEALTH
+GET {{url}}/health
+
+### CREATE agent identity
+GET {{url}}/create-identity
+    
+### call agent with that identity
+GET {{url}}/call-agent-with-identity/7a065ef7-09e0-4101-a5d1-a95675d96b5d
+
+### DELETE agent identity
+DELETE {{url}}/delete-identity/{{agentId}}

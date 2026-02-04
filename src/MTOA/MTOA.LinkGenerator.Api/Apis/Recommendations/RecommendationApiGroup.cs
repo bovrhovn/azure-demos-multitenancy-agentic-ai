@@ -1,4 +1,4 @@
-﻿using MTOA.Shared;
+﻿using MTOA.Shared.Routes;
 
 namespace MTOA.LinkGenerator.Api.Apis.Recommendations;
 

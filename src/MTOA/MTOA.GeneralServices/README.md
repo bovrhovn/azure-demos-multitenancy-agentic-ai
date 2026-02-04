@@ -25,6 +25,83 @@ MTOA.GeneralServices/
 
 ## Services
 
+### Service Integration Architecture
+
+```mermaid
+graph TB
+    subgraph "MTOA.GeneralServices"
+        AcsEmailSvc[AcsEmailService<br/>IEmailService]
+        PdfGen[PdfFileGeneration<br/>PDF Utilities]
+    end
+    
+    subgraph "Configuration"
+        EmailOptions[EmailOptions<br/>FromEmail<br/>ConnectionString]
+    end
+    
+    subgraph "Azure Communication Services"
+        EmailClient[EmailClient SDK]
+        ACS[Azure Communication<br/>Services]
+        
+        AcsEmailSvc --> EmailOptions
+        AcsEmailSvc --> EmailClient
+        EmailClient --> ACS
+    end
+    
+    subgraph "Application Layer"
+        API[LinkGenerator.Api]
+        Web[LinkGenerator Web]
+        
+        API --> AcsEmailSvc
+        Web --> AcsEmailSvc
+        API --> PdfGen
+        Web --> PdfGen
+    end
+    
+    subgraph "Email Operations"
+        SendSingle[SendEmailAsync<br/>Single Recipient]
+        SendHTML[SendEmailAsync<br/>HTML Content]
+        SendBulk[SendBulkEmailAsync<br/>Multiple Recipients]
+        
+        AcsEmailSvc --> SendSingle
+        AcsEmailSvc --> SendHTML
+        AcsEmailSvc --> SendBulk
+    end
+    
+    subgraph "External Delivery"
+        SMTP[Email Delivery<br/>via ACS]
+        ACS --> SMTP
+    end
+    
+    style AcsEmailSvc fill:#e1ffe1
+    style PdfGen fill:#ffe1e1
+    style ACS fill:#f5e1ff
+```
+
+## Email Service Flow
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant Email as AcsEmailService
+    participant Client as EmailClient SDK
+    participant ACS as Azure Comm Services
+    participant SMTP as Email Server
+    
+    App->>Email: SendEmailAsync(to, subject, body)
+    Email->>Email: Validate EmailOptions
+    Email->>Client: Create EmailMessage
+    Client->>ACS: Send via API
+    ACS->>SMTP: Deliver email
+    SMTP-->>ACS: Delivery status
+    ACS-->>Client: Response
+    Client-->>Email: Send result
+    Email->>Email: Log operation
+    Email-->>App: Return success/failure
+    
+    Note over Email,ACS: Retry logic for failures
+    Note over ACS,SMTP: External email delivery
+```
+
 ### AcsEmailService.cs
 Email service implementation using Azure Communication Services (ACS).
 
@@ -489,3 +566,31 @@ public class CachedPdfService
 - [Azure Communication Services Documentation](https://learn.microsoft.com/azure/communication-services/)
 - [Interfaces Project](../MTOA.Interfaces/README.md)
 - [Shared Project](../MTOA.Shared/README.md)
+
+## Microsoft Documentation Resources
+
+### Azure Communication Services
+- [Azure Communication Services overview](https://learn.microsoft.com/azure/communication-services/overview)
+- [Email service in Azure Communication Services](https://learn.microsoft.com/azure/communication-services/concepts/email/email-overview)
+- [Quickstart: Send an email](https://learn.microsoft.com/azure/communication-services/quickstarts/email/send-email)
+- [Email client library for .NET](https://learn.microsoft.com/dotnet/api/overview/azure/communication.email-readme)
+
+### PDF Generation
+- [iTextSharp documentation](https://github.com/itext/itextsharp)
+- [QuestPDF documentation](https://www.questpdf.com/)
+- [DinkToPdf](https://github.com/rdvojmoc/DinkToPdf)
+
+### File I/O
+- [File and stream I/O](https://learn.microsoft.com/dotnet/standard/io/)
+- [File system and the registry](https://learn.microsoft.com/dotnet/csharp/programming-guide/file-system/)
+
+### Email Best Practices
+- [Email best practices](https://learn.microsoft.com/azure/communication-services/concepts/email/email-best-practices)
+- [Email sending guidelines](https://learn.microsoft.com/azure/communication-services/concepts/email/email-guidelines)
+
+### Security
+- [Azure Communication Services security](https://learn.microsoft.com/azure/communication-services/concepts/security)
+- [Authentication and authorization](https://learn.microsoft.com/azure/communication-services/concepts/authentication)
+
+### GitHub Resources
+- [Azure Communication Services samples](https://github.com/Azure-Samples/communication-services-dotnet-quickstarts)

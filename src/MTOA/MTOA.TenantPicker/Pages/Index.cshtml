@@ -1,0 +1,42 @@
+﻿@page
+@model IndexPageModel
+@inject IConfiguration Configuration
+@{
+    var baseUrl = Configuration["LINKGENERATOR_WEB_WEBUI"];
+    ViewData["Title"] = "Pick a tenant to continue";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="p-4 p-md-5 border rounded-3 shadow-sm bg-body">
+                <div class="text-center mb-4">
+                    <h1 class="display-6 fw-bold mb-2">Welcome</h1>
+                    <p class="text-secondary mb-0">Choose a tenant to start the demo.</p>
+                </div>
+                <div class="list-group">
+                    @foreach (var tenant in Model.Tenants)
+                    {
+                        var href = $"{baseUrl}?tenantId={tenant.TenantId}";
+                        <a href="@href"
+                           class="list-group-item list-group-item-action p-3 p-md-4">
+                            <!-- Top row -->
+                            <div class="d-flex w-100 justify-content-between align-items-start gap-3">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 fw-semibold">@tenant.Name</h6>
+                                    <p class="mb-0 text-secondary small">@tenant.Description</p>
+                                </div>
+                            </div>
+                            <!-- Bottom row: right-aligned "Open" -->
+                            <div class="d-flex justify-content-end mt-3">
+                                <span class="small fw-semibold text-primary text-decoration-underline">
+                                    Open →
+                                </span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

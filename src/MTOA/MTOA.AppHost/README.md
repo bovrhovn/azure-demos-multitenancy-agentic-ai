@@ -155,6 +155,50 @@ dotnet user-secrets set "ConnectionStrings:Data__ConnectionString" "your-connect
 
 ## Architecture
 
+```mermaid
+graph TB
+    subgraph "MTOA.AppHost Orchestration"
+        AppHost[AppHost<br/>Program.cs]
+        
+        AppHost --> DBRef[Database Reference<br/>MtoaDb Connection]
+        AppHost --> APIService[API Service<br/>Port 54433]
+        AppHost --> WebService[Web Service<br/>Port 7266]
+    end
+    
+    subgraph "API Service Components"
+        APIService --> APIProject[MTOA.LinkGenerator.Api]
+        APIProject --> SQLAccess1[MTOA.Data.SQL]
+        APIProject --> AIAccess[MTOA.Data.AI]
+        APIProject --> APIHealth[/health endpoint]
+    end
+    
+    subgraph "Web Service Components"
+        WebService --> WebProject[MTOA.LinkGenerator]
+        WebProject --> SQLAccess2[MTOA.Data.SQL]
+        WebProject --> WebHealth[/health endpoint]
+        WebService -.waits for.-> APIService
+    end
+    
+    subgraph "External Resources"
+        DBRef --> SQLServer[(SQL Server<br/>MtoaDb)]
+        SQLAccess1 --> SQLServer
+        SQLAccess2 --> SQLServer
+        AIAccess --> AzureOpenAI[Azure OpenAI]
+    end
+    
+    subgraph "Aspire Dashboard"
+        Dashboard[Aspire Dashboard<br/>Port 17XXX]
+        Dashboard -.monitors.-> APIService
+        Dashboard -.monitors.-> WebService
+        Dashboard -.monitors.-> DBRef
+    end
+    
+    style AppHost fill:#e1f5ff
+    style APIService fill:#ffe1e1
+    style WebService fill:#e1ffe1
+    style Dashboard fill:#f5e1ff
+```
+
 ```
 MTOA.AppHost
     ├─> Database Connection (MtoaDb)
@@ -223,6 +267,25 @@ If ports 7266 or 54433 are in use:
 - [LinkGenerator API](../MTOA.LinkGenerator.Api/README.md)
 - [Infrastructure README](../../../infra/README.md)
 
+## Microsoft Documentation Resources
+
+### .NET Aspire
+- [.NET Aspire overview](https://learn.microsoft.com/dotnet/aspire/get-started/aspire-overview)
+- [.NET Aspire orchestration (AppHost)](https://learn.microsoft.com/dotnet/aspire/fundamentals/app-host-overview)
+- [Build your first .NET Aspire app](https://learn.microsoft.com/dotnet/aspire/get-started/build-your-first-aspire-app)
+- [.NET Aspire setup and tooling](https://learn.microsoft.com/dotnet/aspire/fundamentals/setup-tooling)
+- [Service discovery in .NET Aspire](https://learn.microsoft.com/dotnet/aspire/service-discovery/overview)
+- [.NET Aspire dashboard](https://learn.microsoft.com/dotnet/aspire/fundamentals/dashboard)
+
+### Distributed Applications
+- [Building cloud-native apps with .NET Aspire](https://learn.microsoft.com/dotnet/aspire/get-started/aspire-overview)
+- [Service defaults in .NET Aspire](https://learn.microsoft.com/dotnet/aspire/fundamentals/service-defaults)
+- [Health checks in .NET Aspire](https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks)
+
+### Deployment
+- [Deploy .NET Aspire apps to Azure Container Apps](https://learn.microsoft.com/dotnet/aspire/deployment/azure/aca-deployment)
+- [Azure Container Apps overview](https://learn.microsoft.com/azure/container-apps/overview)
+
 ## Additional Resources
-- [.NET Aspire Documentation](https://learn.microsoft.com/dotnet/aspire/)
+- [.NET Aspire documentation](https://learn.microsoft.com/dotnet/aspire/)
 - [Distributed Application](https://learn.microsoft.com/dotnet/aspire/fundamentals/app-host-overview)

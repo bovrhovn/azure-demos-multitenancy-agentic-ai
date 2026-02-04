@@ -1,6 +1,8 @@
 using System.Net;
-using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Identity.Web;
 using MTOA.Data.AI;
 using MTOA.Interfaces.Generation;
 using MTOA.LinkGenerator.Api.ApiAuth;
@@ -10,7 +12,10 @@ using MTOA.LinkGenerator.Api.Apis.Groups;
 using MTOA.LinkGenerator.Api.Apis.Recommendations;
 using MTOA.LinkGenerator.Api.Apis.Search;
 using MTOA.ServiceDefaults;
-using MTOA.Shared;
+using MTOA.Shared.General;
+using MTOA.Shared.Options;
+using MTOA.Shared.Routes;
+using MTOA.Shared.Tenant;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(settings => settings.AddServerHeader = false);
@@ -25,7 +30,11 @@ builder.AddServiceDefaults();
 builder.AddOptionsDefault();
 //common data services for both frontend and backend
 builder.AddDataServicesDefault();
-builder.AddCorsDefault(); 
+builder.AddCorsDefault();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(
+        builder.Configuration.GetSection(AzureRestAdOptions.RestSectionName));
 
 //AI client configuration
 builder.AddAzureChatCompletionsClient("MtoaAI")
@@ -34,22 +43,21 @@ builder.Services.AddScoped<IRecommendationService, DataRecommendationService>();
 builder.Services.AddScoped<ILinkGenerationService, LinkGenerationService>();
 builder.Services.AddSingleton<ApiKeyEndpointFilter>();
 
-//add background job services
-builder.Services.AddHangfire(configuration => configuration
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseSimpleAssemblyNameTypeSerializer()
-    .UseRecommendedSerializerSettings()
-    .UseInMemoryStorage()
-);
-builder.Services.AddHangfireServer();
+var requireAuthPolicy = new AuthorizationPolicyBuilder()
+    .RequireAuthenticatedUser()
+    .Build();
+
+builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(requireAuthPolicy);
 
 // build the app
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.UseRouting();
-app.UseCors(GeneralStrings.CorsPolicyFrontEnd); 
+app.UseCors(GeneralStrings.CorsPolicyFrontEnd);
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<TenantContextMiddleware>();
 app.UseExceptionHandler(options =>
 {
     options.Run(async context =>
@@ -67,7 +75,7 @@ app.UseExceptionHandler(options =>
 // endpoint mappings
 app.MapGroup(ApiRouteNames.AIBaseRoute)
     .MapDataRecommendationApis();
-    //.AddEndpointFilter<ApiKeyEndpointFilter>();
+//.AddEndpointFilter<ApiKeyEndpointFilter>();
 app.MapGroup(ApiRouteNames.GenerationBaseRoute)
     .MapLinkGenerationApis();
 app.MapGroup(ApiRouteNames.GeneralBaseRoute)

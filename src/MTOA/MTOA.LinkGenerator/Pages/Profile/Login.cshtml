@@ -4,20 +4,103 @@
 @{
     ViewData["Title"] = "Login";
 }
+<div id="app">
+    <p class="text-muted font-weight-medium p-4" v-if="message">{{ message }}</p>
+    <v-skeleton-loader type="article" v-if="isLoading"></v-skeleton-loader>
+    <form method="post">
+        <div class="mb-3">
+            <label asp-for="LoginModel.Email" class="form-label">Email address</label>
+            <input type="email" class="form-control" asp-for="LoginModel.Email" aria-describedby="emailHelp">
+            <div id="emailHelp" class="form-text">Enter email provided by administrator.</div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="LoginModel.Password" class="form-label">Password</label>
+            <input type="password" class="form-control" asp-for="LoginModel.Password">
+        </div>
+        <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input" asp-for="LoginModel.RememberMe">
+            <label class="form-check-label" asp-for="LoginModel.RememberMe">Remember me?</label>
+        </div>
+        <div class="row mb-3">
+            <v-select
+                label="Pick to which tenant to login in"
+                :items="tenants"
+                item-title="name"
+                v-model="selectedTenant"></v-select>
+        </div>
+        <button type="submit" class="btn btn-primary">Login me in <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        </button>
+    </form>
+</div>
 
-<form method="post">
-    <div class="mb-3">
-        <label asp-for="LoginModel.Email" class="form-label">Email address</label>
-        <input type="email" class="form-control" asp-for="LoginModel.Email" aria-describedby="emailHelp">
-        <div id="emailHelp" class="form-text">Enter email provided by administrator.</div>
-    </div>
-    <div class="mb-3">
-        <label asp-for="LoginModel.Password" class="form-label">Password</label>
-        <input type="password" class="form-control" asp-for="LoginModel.Password">
-    </div>
-    <div class="mb-3 form-check">
-        <input type="checkbox" class="form-check-input" asp-for="LoginModel.RememberMe">
-        <label class="form-check-label" asp-for="LoginModel.RememberMe">Remember me?</label>
-    </div>
-    <button type="submit" class="btn btn-primary">Login me in <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
-</form>
+@section Scripts {
+    @await Html.PartialAsync("_VueJs")
+    @await Html.PartialAsync("_Vuetify")
+
+    <script type="text/javascript">
+        const {createApp, ref} = Vue;
+        const {createVuetify} = Vuetify;
+        const vuetify = createVuetify({
+            icons: {
+                defaultSet: 'fa',
+                sets: {
+                    fa: {component: (props) => Vue.h('i', {class: props.icon})}
+                }
+            }
+        });
+        let message = ref('');
+        const isLoading = ref(false);
+
+        const topics = ref([]);
+        const tenants = ref([]);
+        const selectedTenant = ref(null);
+        const app = createApp({
+            setup() {
+                return {
+                    message,
+                    isLoading,
+                    tenants,
+                    selectedTenant,
+                    loadTenants
+                }
+            },
+            mounted() {
+                loadTenants();
+            }
+        });
+        app.use(vuetify).mount('#app');
+
+        function loadTenants() {
+            const url = '@Url.Page("/Profile/Login", "Tenants")';
+            message.value = 'Loading tenants from server...';
+            isLoading.value = true;
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        console.log("There has been an error while fetching data from the server.");
+                        isLoading.value = false;
+                        message.value = '';
+                        return Promise.reject(response);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    tenants.value = data;
+                    message.value = '';
+                    selectedTenant.value = tenants.value[0];
+                    isLoading.value = false;
+                })
+                .catch(error => {
+                    console.error('Error fetching tenants:', error);
+                    message.value = '';
+                    isLoading.value = false;
+                });
+        }
+
+    </script>
+}
+
+@section Head
+{
+    @await Html.PartialAsync("_VuetifyStyles")
+}

@@ -3,6 +3,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using MTOA.Entities;
+using MTOA.Interfaces.General;
 using MTOA.Interfaces.Generation;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
@@ -10,12 +11,9 @@ namespace MTOA.Data.AI;
 
 public class LinkGenerationService(
     ILogger logger,
+    ITenantContext tenantContext,
     IChatClient client) : ILinkGenerationService
 {
-    // private readonly AzureOpenAIClient client = string.IsNullOrEmpty(apiKey)
-    //     ? new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential())
-    //     : new AzureOpenAIClient(new Uri(endpoint), new AzureKeyCredential(apiKey));
-
     public async Task<List<LinkGenerationModel>> GetLinksAsync(string category, List<string> topics)
     {
         logger.LogInformation("Generating links for category: {Category} with topics: {Topics}", category,

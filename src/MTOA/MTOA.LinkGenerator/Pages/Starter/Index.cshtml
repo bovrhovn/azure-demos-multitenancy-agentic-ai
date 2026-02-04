@@ -1,9 +1,12 @@
 ﻿@page
+@using MTOA.Interfaces.General
 @using MTOA.LinkGenerator.User
-@using MTOA.Shared
+@using MTOA.Shared.General
+@using MTOA.Shared.Routes
 @model IndexPageModel
 @inject IConfiguration Configuration
 @inject IUserDataContext UserDataContext
+@inject ITenantContext TenantContext
 @{
     var apiBaseUrl = Configuration["LINKGENERATOR_API_REST_API"];
     ViewData["Title"] = "Generate links wizard";
@@ -135,8 +138,17 @@
 @section Scripts {
     @await Html.PartialAsync("_VueJs")
     @await Html.PartialAsync("_Vuetify")
-
+    
     <script type="text/javascript">
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+            const tenantId = '@TenantContext.TenantId';            
+            let tenantHeader = '@GeneralStrings.TenantIdHeader';
+            const headers = new Headers(init.headers || {});
+            if (tenantId) headers.set(tenantHeader, tenantId);
+
+            return originalFetch(input, { ...init, headers });
+        };
         const {createApp, ref, shallowRef, toRef, watch} = Vue;
         const {createVuetify} = Vuetify;
         const vuetify = createVuetify({
@@ -154,7 +166,7 @@
         const areLinksLoading = ref(false);
         const topics = ref([]);
         const categories = ref([]);
-        const links = ref([]);
+        const links = ref([]);         
         const headers = [
             {title: 'Title', key: 'title', align: 'start', sortable: true},
             {title: 'Description', key: 'description', align: 'start', sortable: true},
@@ -215,11 +227,11 @@
                 userId: userId,
                 linkItems: links.value
             };
-            const url = '@apiBaseUrl/@ApiRouteNames.GroupBaseRoute/@ApiRouteNames.AddOrUpdateGroupRoute';
+            const url = '@apiBaseUrl/@ApiRouteNames.GroupBaseRoute/@ApiRouteNames.AddOrUpdateGroupRoute';            
             fetch(url, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json'                    
                 },
                 body: JSON.stringify(recordToSave)
             }).then(response => {
@@ -276,10 +288,8 @@
         function generateLinks() {
             areLinksLoading.value = true;
             message.value = "Generating links";
-            let currentCategory = selectedCategory.value.name;
-            console.log(currentCategory);
             let requestToGenerate = {
-                category: currentCategory,
+                category: selectedCategory.value,
                 topics: topics.value
             };
             console.log('Request to generate links:', requestToGenerate);
@@ -314,7 +324,7 @@
         }
 
         function loadCategories() {
-            const url = '@Url.Page("/Starter/Index", "Categories")';
+            const url = '@Url.Page("/Starter/Index", "Categories")';            
             message.value = 'Loading categories from server...';
             isLoading.value = true;
             fetch(url)
@@ -353,7 +363,9 @@
         function generateTopics() {
             message.value = 'Generating topics...';
             isLoading.value = true;
-            const url = '@apiBaseUrl/@ApiRouteNames.AIBaseRoute/@ApiRouteNames.CategoryRecommendationsRoute?category=' + selectedCategory.value;
+            const baseUrl = '@Url.Page("/Starter/Index", "Recommendations")';
+            console.log(selectedCategory.value.name)
+            const url = baseUrl + '&category=' + selectedCategory.value.name;
             fetch(url)
                 .then(response => {
                     if (!response.ok) {

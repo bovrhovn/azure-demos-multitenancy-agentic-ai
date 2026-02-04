@@ -99,6 +99,111 @@ MTOA.LinkGenerator/
     └── images/
 ```
 
+## Web Application Architecture
+
+```mermaid
+graph TB
+    subgraph "Web UI Layer"
+        Browser[Web Browser]
+        StaticFiles[wwwroot<br/>CSS, JS, Images]
+    end
+    
+    subgraph "Razor Pages"
+        Starter[Starter Pages<br/>Home/Landing]
+        Profile[Profile Pages<br/>Login/Register]
+        Groups[Groups Pages<br/>CRUD Operations]
+        Links[Links Pages<br/>CRUD Operations]
+        Categories[Categories Pages<br/>Management]
+        
+        Layout[Shared Layout<br/>_Layout.cshtml]
+    end
+    
+    subgraph "Services & Context"
+        UserContext[UserDataContext<br/>Current User]
+        AuthService[Cookie Authentication]
+        DataServices[Data Services<br/>Frontend]
+    end
+    
+    subgraph "Data Access"
+        Repositories[IGroupRepository<br/>ICategoryReadRepository<br/>IUserService]
+        SQLData[MTOA.Data.SQL]
+    end
+    
+    subgraph "External Services"
+        APIService[LinkGenerator API<br/>AI Features]
+        SQLServer[(SQL Server)]
+    end
+    
+    Browser --> Starter
+    Browser --> Profile
+    Browser --> Groups
+    Browser --> Links
+    Browser --> Categories
+    Browser --> StaticFiles
+    
+    Starter --> Layout
+    Profile --> Layout
+    Groups --> Layout
+    Links --> Layout
+    Categories --> Layout
+    
+    Profile --> AuthService
+    Groups --> UserContext
+    Links --> UserContext
+    Groups --> DataServices
+    Links --> DataServices
+    Categories --> DataServices
+    
+    DataServices --> Repositories
+    Repositories --> SQLData
+    SQLData --> SQLServer
+    
+    Groups -.AI Features.-> APIService
+    Links -.AI Features.-> APIService
+    
+    style Browser fill:#e1f5ff
+    style Layout fill:#ffe1ff
+    style UserContext fill:#f5e1ff
+    style APIService fill:#ffe1e1
+```
+
+## Page Flow Diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> Landing: Navigate to /
+    Landing --> Login: Not Authenticated
+    Landing --> Groups: Authenticated
+    
+    Login --> Register: New User
+    Register --> Login: Account Created
+    Login --> Profile: Login Success
+    
+    Profile --> Groups: View Groups
+    Profile --> Links: View Links
+    Profile --> Categories: Manage Categories
+    
+    Groups --> GroupCreate: New Group
+    Groups --> GroupEdit: Edit Group
+    Groups --> GroupDetails: View Details
+    GroupCreate --> Groups: Save
+    GroupEdit --> Groups: Update
+    GroupDetails --> LinkCreate: Add Link
+    
+    Links --> LinkCreate: New Link
+    Links --> LinkEdit: Edit Link
+    Links --> LinkDetails: View Details
+    LinkCreate --> Links: Save
+    LinkEdit --> Links: Update
+    
+    Categories --> CategoryManage: Edit Categories
+    CategoryManage --> Categories: Save
+    
+    Groups --> Profile: Back to Profile
+    Links --> Profile: Back to Profile
+    Categories --> Profile: Back to Profile
+```
+
 ## Dependencies
 
 ### Internal Projects
@@ -389,3 +494,42 @@ az containerapp create \
 - [Source Code README](../README.md)
 - [LinkGenerator API](../MTOA.LinkGenerator.Api/README.md)
 - [ServiceDefaults](../MTOA.ServiceDefaults/README.md)
+
+## Microsoft Documentation Resources
+
+### ASP.NET Core Razor Pages
+- [Introduction to Razor Pages in ASP.NET Core](https://learn.microsoft.com/aspnet/core/razor-pages/)
+- [Get started with Razor Pages](https://learn.microsoft.com/aspnet/core/tutorials/razor-pages/razor-pages-start)
+- [Razor syntax reference](https://learn.microsoft.com/aspnet/core/mvc/views/razor)
+- [Layouts in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/views/layout)
+- [Tag Helpers in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/intro)
+
+### Authentication and Authorization
+- [Introduction to Identity on ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/identity)
+- [Cookie authentication in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/cookie)
+- [Authorization in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authorization/introduction)
+- [Simple authorization in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authorization/simple)
+
+### Web Development
+- [ASP.NET Core overview](https://learn.microsoft.com/aspnet/core/introduction-to-aspnet-core)
+- [Static files in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/static-files)
+- [Routing in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/routing)
+- [Model binding in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/models/model-binding)
+- [Model validation in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/models/validation)
+
+### Forms and Validation
+- [Forms in Razor Pages](https://learn.microsoft.com/aspnet/core/razor-pages/forms)
+- [Anti-forgery with Razor Pages](https://learn.microsoft.com/aspnet/core/security/anti-request-forgery)
+- [Client-side validation](https://learn.microsoft.com/aspnet/core/mvc/models/validation#client-side-validation)
+
+### Deployment
+- [Host ASP.NET Core on Windows with IIS](https://learn.microsoft.com/aspnet/core/host-and-deploy/iis/)
+- [Host ASP.NET Core in containers](https://learn.microsoft.com/aspnet/core/host-and-deploy/docker/)
+- [Publish to Azure App Service](https://learn.microsoft.com/aspnet/core/host-and-deploy/azure-apps/)
+
+### Bootstrap and UI
+- [Bootstrap documentation](https://getbootstrap.com/docs/)
+- [jQuery documentation](https://api.jquery.com/)
+
+### GitHub Resources
+- [ASP.NET Core samples](https://github.com/dotnet/AspNetCore.Docs/tree/main/aspnetcore)

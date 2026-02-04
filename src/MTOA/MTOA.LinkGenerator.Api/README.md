@@ -78,6 +78,121 @@ MTOA.LinkGenerator.Api/
 └── HttpTests/                      # HTTP test files for development
 ```
 
+## API Architecture
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        WebUI[MTOA.LinkGenerator<br/>Web UI]
+        ExternalClient[External Clients<br/>3rd Party Apps]
+    end
+    
+    subgraph "API Gateway"
+        CORS[CORS Middleware]
+        Auth[API Key Filter]
+        ExceptionHandler[Exception Handler]
+    end
+    
+    subgraph "API Endpoints"
+        RecommendAPI[/api/ai/recommendations<br/>AI Recommendations]
+        GenerationAPI[/api/generation/*<br/>Link Generation]
+        GroupsAPI[/api/groups/*<br/>Group Management]
+        SearchAPI[/api/search/*<br/>Search]
+        GeneralAPI[/api/general/*<br/>Utilities]
+    end
+    
+    subgraph "Services"
+        RecommendSvc[IRecommendationService<br/>DataRecommendationService]
+        LinkGenSvc[ILinkGenerationService<br/>LinkGenerationService]
+        GroupRepo[IGroupRepository]
+        SearchSvc[Search Services]
+    end
+    
+    subgraph "Data Layer"
+        DataSQL[MTOA.Data.SQL<br/>Repositories]
+        DataAI[MTOA.Data.AI<br/>AI Services]
+    end
+    
+    subgraph "External Services"
+        AzureOpenAI[Azure OpenAI<br/>GPT Models]
+        SQLServer[(SQL Server<br/>Database)]
+        Hangfire[Hangfire<br/>Background Jobs]
+    end
+    
+    WebUI --> CORS
+    ExternalClient --> CORS
+    CORS --> Auth
+    Auth --> ExceptionHandler
+    
+    ExceptionHandler --> RecommendAPI
+    ExceptionHandler --> GenerationAPI
+    ExceptionHandler --> GroupsAPI
+    ExceptionHandler --> SearchAPI
+    ExceptionHandler --> GeneralAPI
+    
+    RecommendAPI --> RecommendSvc
+    GenerationAPI --> LinkGenSvc
+    GroupsAPI --> GroupRepo
+    SearchAPI --> SearchSvc
+    
+    RecommendSvc --> DataAI
+    LinkGenSvc --> DataAI
+    GroupRepo --> DataSQL
+    SearchSvc --> DataSQL
+    
+    DataAI --> AzureOpenAI
+    DataSQL --> SQLServer
+    GenerationAPI --> Hangfire
+    
+    style RecommendAPI fill:#f5e1ff
+    style GenerationAPI fill:#ffe1e1
+    style GroupsAPI fill:#e1ffe1
+    style AzureOpenAI fill:#f5e1ff
+```
+
+## API Endpoint Map
+
+```mermaid
+graph LR
+    subgraph "Recommendation Endpoints"
+        Rec1[GET /api/ai/recommendations<br/>?category=value]
+    end
+    
+    subgraph "Generation Endpoints"
+        Gen1[POST /api/generation/links<br/>Generate AI Links]
+        Gen2[GET /api/generation/status<br/>Check Generation Status]
+    end
+    
+    subgraph "Group Endpoints"
+        Grp1[GET /api/groups<br/>List All Groups]
+        Grp2[GET /api/groups/:id<br/>Get Group Details]
+        Grp3[POST /api/groups<br/>Create Group]
+        Grp4[PUT /api/groups/:id<br/>Update Group]
+        Grp5[DELETE /api/groups/:id<br/>Delete Group]
+        Grp6[POST /api/groups/:id/links<br/>Add Link to Group]
+    end
+    
+    subgraph "Search Endpoints"
+        Srch1[GET /api/search/links<br/>?query=value]
+        Srch2[GET /api/search/groups<br/>?query=value]
+    end
+    
+    subgraph "General Endpoints"
+        Gen3[GET /health<br/>Health Check]
+        Gen4[GET /alive<br/>Liveness Check]
+    end
+    
+    style Rec1 fill:#f5e1ff
+    style Gen1 fill:#ffe1e1
+    style Gen2 fill:#ffe1e1
+    style Grp1 fill:#e1ffe1
+    style Grp2 fill:#e1ffe1
+    style Grp3 fill:#e1ffe1
+    style Grp4 fill:#e1ffe1
+    style Grp5 fill:#e1ffe1
+    style Grp6 fill:#e1ffe1
+```
+
 ## Dependencies
 
 ### Internal Projects
@@ -360,3 +475,45 @@ dotnet run --project MTOA.LinkGenerator.Api
 - [Source Code README](../README.md)
 - [Data.AI Project](../MTOA.Data.AI/README.md)
 - [Data.SQL Project](../MTOA.Data.SQL/README.md)
+
+## Microsoft Documentation Resources
+
+### ASP.NET Core Web APIs
+- [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/)
+- [Tutorial: Create a web API with ASP.NET Core](https://learn.microsoft.com/aspnet/core/tutorials/first-web-api)
+- [Controller action return types in ASP.NET Core web API](https://learn.microsoft.com/aspnet/core/web-api/action-return-types)
+- [Format response data in ASP.NET Core Web API](https://learn.microsoft.com/aspnet/core/web-api/advanced/formatting)
+- [Handle errors in ASP.NET Core web APIs](https://learn.microsoft.com/aspnet/core/web-api/handle-errors)
+
+### RESTful APIs
+- [REST API design guidance](https://learn.microsoft.com/azure/architecture/best-practices/api-design)
+- [Web API implementation guidance](https://learn.microsoft.com/azure/architecture/best-practices/api-implementation)
+- [HTTP methods and status codes](https://learn.microsoft.com/aspnet/core/web-api/)
+
+### CORS (Cross-Origin Resource Sharing)
+- [Enable Cross-Origin Requests (CORS) in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors)
+
+### Swagger/OpenAPI
+- [ASP.NET Core web API documentation with Swagger / OpenAPI](https://learn.microsoft.com/aspnet/core/tutorials/web-api-help-pages-using-swagger)
+- [Swashbuckle and ASP.NET Core](https://learn.microsoft.com/aspnet/core/tutorials/getting-started-with-swashbuckle)
+
+### Background Jobs with Hangfire
+- [Hangfire documentation](https://docs.hangfire.io/)
+- [Background tasks with hosted services in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/host/hosted-services)
+- [Implement background tasks in microservices](https://learn.microsoft.com/dotnet/architecture/microservices/multi-container-microservice-net-applications/background-tasks-with-ihostedservice)
+
+### Dependency Injection
+- [Dependency injection in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection)
+- [Dependency injection guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection-guidelines)
+
+### Health Checks
+- [Health checks in ASP.NET Core](https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks)
+
+### API Security
+- [Overview of ASP.NET Core Security](https://learn.microsoft.com/aspnet/core/security/)
+- [Authentication and authorization](https://learn.microsoft.com/aspnet/core/security/authentication/)
+- [Prevent Cross-Site Request Forgery (XSRF/CSRF) attacks](https://learn.microsoft.com/aspnet/core/security/anti-request-forgery)
+
+### GitHub Resources
+- [ASP.NET Core samples](https://github.com/dotnet/AspNetCore.Docs/tree/main/aspnetcore)
+- [Azure API Management samples](https://github.com/Azure-Samples/api-management-dotnet-samples)

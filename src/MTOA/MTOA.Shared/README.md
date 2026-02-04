@@ -32,6 +32,72 @@ MTOA.Shared/
 
 ## Configuration Classes
 
+### Configuration Architecture
+
+```mermaid
+graph TB
+    subgraph "Configuration Sources"
+        AppSettings[appsettings.json]
+        UserSecrets[User Secrets]
+        EnvVars[Environment Variables]
+        AzureKV[Azure Key Vault]
+    end
+    
+    subgraph "MTOA.Shared Options Classes"
+        AIOptions[AIOptions<br/>Azure OpenAI Config]
+        DataOptions[DataOptions<br/>Database Config]
+        EmailOptions[EmailOptions<br/>Email Service Config]
+        AuthApiOptions[AuthApiOptions<br/>API Auth Config]
+        CorsOptions[CorsOptions<br/>CORS Settings]
+    end
+    
+    subgraph "Constants & Utilities"
+        ApiRouteNames[ApiRouteNames<br/>Route Constants]
+        GeneralStrings[GeneralStrings<br/>String Constants]
+        PasswordHash[PasswordHash<br/>Hashing Utilities]
+    end
+    
+    subgraph "Application Services"
+        DataAI[MTOA.Data.AI]
+        DataSQL[MTOA.Data.SQL]
+        GeneralSvc[MTOA.GeneralServices]
+        API[LinkGenerator.Api]
+        Web[LinkGenerator Web]
+    end
+    
+    AppSettings --> AIOptions
+    AppSettings --> DataOptions
+    AppSettings --> EmailOptions
+    AppSettings --> AuthApiOptions
+    AppSettings --> CorsOptions
+    
+    UserSecrets --> AIOptions
+    UserSecrets --> DataOptions
+    UserSecrets --> EmailOptions
+    
+    EnvVars --> DataOptions
+    EnvVars --> AIOptions
+    
+    AzureKV --> AIOptions
+    AzureKV --> EmailOptions
+    
+    AIOptions --> DataAI
+    DataOptions --> DataSQL
+    EmailOptions --> GeneralSvc
+    AuthApiOptions --> API
+    CorsOptions --> API
+    
+    ApiRouteNames --> API
+    GeneralStrings --> Web
+    GeneralStrings --> API
+    PasswordHash --> DataSQL
+    
+    style AIOptions fill:#f5e1ff
+    style DataOptions fill:#fff5e1
+    style EmailOptions fill:#e1ffe1
+    style PasswordHash fill:#ffe1e1
+```
+
 ### AIOptions.cs
 Azure OpenAI service configuration.
 
@@ -489,3 +555,34 @@ Minimal dependencies:
 - [LinkGenerator API](../MTOA.LinkGenerator.Api/README.md) - API configuration usage
 - [Data.SQL Project](../MTOA.Data.SQL/README.md) - DataOptions usage
 - [Data.AI Project](../MTOA.Data.AI/README.md) - AIOptions usage
+
+## Microsoft Documentation Resources
+
+### Configuration
+- [Configuration in .NET](https://learn.microsoft.com/dotnet/core/extensions/configuration)
+- [Configuration in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)
+- [Options pattern in .NET](https://learn.microsoft.com/dotnet/core/extensions/options)
+- [Use multiple environments in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/environments)
+
+### Options Pattern
+- [Options pattern guidance](https://learn.microsoft.com/dotnet/core/extensions/options)
+- [Configure options with a delegate](https://learn.microsoft.com/dotnet/core/extensions/options#configure-options-with-a-delegate)
+- [Options validation](https://learn.microsoft.com/dotnet/core/extensions/options-validation)
+- [Named options](https://learn.microsoft.com/dotnet/core/extensions/options#named-options)
+
+### User Secrets
+- [Safe storage of app secrets in development](https://learn.microsoft.com/aspnet/core/security/app-secrets)
+- [Secret Manager tool](https://learn.microsoft.com/aspnet/core/security/app-secrets#secret-manager)
+
+### Security Best Practices
+- [Security considerations for configuration](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/#security-and-user-secrets)
+- [Azure Key Vault configuration provider](https://learn.microsoft.com/aspnet/core/security/key-vault-configuration)
+- [Protect secrets in production](https://learn.microsoft.com/aspnet/core/security/app-secrets#production-secrets)
+
+### Data Annotations
+- [System.ComponentModel.DataAnnotations](https://learn.microsoft.com/dotnet/api/system.componentmodel.dataannotations)
+- [Model validation in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/models/validation)
+
+### Dependency Injection
+- [Dependency injection in .NET](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection)
+- [Dependency injection in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection)

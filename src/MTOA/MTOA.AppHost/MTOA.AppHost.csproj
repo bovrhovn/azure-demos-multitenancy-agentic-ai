@@ -12,6 +12,7 @@
       <ProjectReference Include="..\MTOA.LinkGenerator.Api\MTOA.LinkGenerator.Api.csproj" />
       <ProjectReference Include="..\MTOA.LinkGenerator\MTOA.LinkGenerator.csproj" />
       <ProjectReference Include="..\MTOA.Shared\MTOA.Shared.csproj" />
+      <ProjectReference Include="..\MTOA.TenantPicker\MTOA.TenantPicker.csproj" />
     </ItemGroup>
 
     <ItemGroup>

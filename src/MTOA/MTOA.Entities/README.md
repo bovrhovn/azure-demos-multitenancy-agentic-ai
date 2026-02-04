@@ -17,6 +17,94 @@ This project provides:
 
 ## Entity Classes
 
+### Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    User ||--o{ Group : "creates"
+    User ||--o| PhraseUser : "is-a"
+    User ||--|| AppSettings : "has"
+    Group ||--o{ LinkItem : "contains"
+    Group }o--|| User : "belongs to"
+    LinkItem }o--|| Group : "belongs to"
+    Group }o--o{ Category : "categorized by"
+    
+    User {
+        int UserId PK
+        string FullName
+        string Email
+        DateTime DateCreated
+    }
+    
+    PhraseUser {
+        int UserId PK "inherited"
+        string FullName "inherited"
+        string Email "inherited"
+        DateTime DateCreated "inherited"
+        string Phrase "password hash"
+    }
+    
+    Group {
+        int GroupId PK
+        string Name
+        string Description
+        bool IsPublic
+        DateTime DateCreated
+        int UserId FK
+        List~LinkItem~ LinkItems
+    }
+    
+    LinkItem {
+        int LinkItemId PK
+        string Name
+        string SourceLink
+        string Description
+        DateTime DateCreated
+        DateTime LastUpdated
+        int GroupId FK
+    }
+    
+    Category {
+        int CategoryId PK
+        string Name
+    }
+    
+    AppSettings {
+        int AppSettingsId PK
+        string FromEmail
+        int UserId FK
+    }
+    
+    LinkGenerationModel {
+        string Title
+        string Description
+        string Url
+        DateTime LastUpdated
+    }
+```
+
+## Operation Result Models
+
+```mermaid
+classDiagram
+    class OperationStatus~T~ {
+        <<wrapper>>
+        +bool IsSuccess
+        +T Data
+        +string Message
+    }
+    
+    class ReturnObject~T~ {
+        <<wrapper>>
+        +bool HasBeenFound
+        +T Data
+        +string Message
+    }
+    
+    note for OperationStatus~T~ "Used for mutation operations<br/>(Add, Update, Delete)"
+    note for ReturnObject~T~ "Used for read operations<br/>(Get, Search)"
+```
+
 ### User.cs
 Represents a user account in the system.
 
@@ -429,3 +517,28 @@ public void LinkItem_RequiresSourceLink()
 - [Data.SQL Project](../MTOA.Data.SQL/README.md) - Repository implementations
 - [Interfaces Project](../MTOA.Interfaces/README.md) - Interface definitions
 - [Database Schema](../../../infra/sql/diagram.md) - Database structure
+
+## Microsoft Documentation Resources
+
+### Domain-Driven Design and Entity Modeling
+- [Design a DDD-oriented microservice](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice)
+- [Domain entities](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-domain-model)
+- [Designing the domain model layer](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/net-core-microservice-domain-model)
+
+### Data Annotations and Validation
+- [Model validation in ASP.NET Core MVC](https://learn.microsoft.com/aspnet/core/mvc/models/validation)
+- [System.ComponentModel.DataAnnotations namespace](https://learn.microsoft.com/dotnet/api/system.componentmodel.dataannotations)
+- [Create custom validation attributes](https://learn.microsoft.com/aspnet/core/mvc/models/validation#custom-attributes)
+
+### Data Transfer Objects (DTOs)
+- [Use Data Transfer Objects (DTOs)](https://learn.microsoft.com/aspnet/web-api/overview/data/using-web-api-with-entity-framework/part-5)
+- [DTO pattern](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice#the-domain-model-layer)
+
+### Entity Relationships
+- [Relationships in Entity Framework Core](https://learn.microsoft.com/ef/core/modeling/relationships)
+- [One-to-many relationships](https://learn.microsoft.com/ef/core/modeling/relationships/one-to-many)
+- [Many-to-many relationships](https://learn.microsoft.com/ef/core/modeling/relationships/many-to-many)
+
+### Best Practices
+- [C# coding conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions)
+- [Naming guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/naming-guidelines)

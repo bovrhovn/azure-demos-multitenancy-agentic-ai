@@ -1,4 +1,16 @@
 <Solution>
+  <Folder Name="/AgentId/">
+    <Project Path="MTOA.AgentId.Web/MTOA.AgentId.Web.csproj" />
+  </Folder>
+  <Folder Name="/Agents/">
+    <Project Path="MTOA.Agents.Helpers/MTOA.Agents.Helpers.csproj" />
+    <Project Path="MTOA.Agents.MCP.SecureClient/MTOA.Agents.MCP.SecureClient.csproj" />
+    <Project Path="MTOA.Agents.MCP/MTOA.Agents.MCP.csproj" />
+    <Project Path="MTOA.Agents.Patterns.Shared.AzureOpenAI/MTOA.Agents.Patterns.Shared.AzureOpenAI.csproj" />
+    <Project Path="MTOA.Agents.Patterns.Shared.Foundry/MTOA.Agents.Patterns.Shared.Foundry.csproj" />
+    <Project Path="MTOA.Agents.Patterns.Shared.MultiAgent/MTOA.Agents.Patterns.Shared.MultiAgent.csproj" />
+    <Project Path="MTOA.Agents.Patterns.Shared.SemanticCaching/MTOA.Agents.Patterns.Shared.SemanticCaching.csproj" />
+  </Folder>
   <Folder Name="/Bootstrap/">
     <Project Path="MTOA.Entities/MTOA.Entities.csproj" />
     <Project Path="MTOA.GeneralServices/MTOA.GeneralServices.csproj" />
@@ -19,5 +31,6 @@
   <Folder Name="/Web/">
     <Project Path="MTOA.LinkGenerator.Api/MTOA.LinkGenerator.Api.csproj" />
     <Project Path="MTOA.LinkGenerator/MTOA.LinkGenerator.csproj" />
+    <Project Path="MTOA.TenantPicker/MTOA.TenantPicker.csproj" />
   </Folder>
 </Solution>

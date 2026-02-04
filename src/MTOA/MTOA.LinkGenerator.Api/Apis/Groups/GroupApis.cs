@@ -9,14 +9,21 @@ public static class GroupApis
 {
     public static async Task<IResult> SavingGroupAsync(
         [FromServices] IGroupRepository groupRepository,
+        [FromServices] ITenantContext tenantContext,
         [FromServices] ILogger logger,
         [FromBody] RequestSaveGroup requestSaveGroup)
     {
         logger.LogInformation("Saving group information {Name}", requestSaveGroup.Name);
+        var tenant = new Tenant
+        {
+            TenantId = tenantContext.TenantId,
+            Name = string.Empty
+        };
         var user = new User
         {
             UserId = requestSaveGroup.UserId,
-            Email = "noreply@contoso.com"
+            Email = "noreply@contoso.com",
+            SignedInTenant = tenant
         };
 
         var linkItems = new List<LinkItem>();
@@ -34,7 +41,8 @@ public static class GroupApis
                 {
                     GroupId = requestSaveGroup.GroupId,
                     Name = requestSaveGroup.Name,
-                    User = user
+                    User = user,
+                    Tenant = tenant
                 }
             });
         }
@@ -47,7 +55,8 @@ public static class GroupApis
             IsPublic = requestSaveGroup.IsPublic,
             DateCreated = DateTime.UtcNow,
             User = user,
-            LinkItems = linkItems
+            LinkItems = linkItems,
+            Tenant = tenant
         };
         var result = OperationStatus<Group>.Failed(groupData, "Operation not performed");
         if (string.IsNullOrEmpty(requestSaveGroup.GroupId))
@@ -91,12 +100,19 @@ public static class GroupApis
 
     public static async Task<IResult> AddingLinkToGroupAsync(
         [FromServices] IGroupRepository groupRepository,
+        [FromServices] ITenantContext tenantContext,
         [FromServices] ILinkGenerationService linkGenerationService,
         [FromServices] ILogger logger,
         [FromBody] RequestAddLinkToGroup requestAddLinkToGroup)
     {
         logger.LogInformation("Adding link {Url} to group {GroupId}", requestAddLinkToGroup.SourceLink,
             requestAddLinkToGroup.GroupId);
+        
+        var tenant = new Tenant
+        {
+            TenantId = tenantContext.TenantId,
+            Name = string.Empty
+        };
         
         var summary = await linkGenerationService.GenerateSummaryAsync(requestAddLinkToGroup.SourceLink);
         
@@ -115,8 +131,10 @@ public static class GroupApis
                 User = new User
                 {
                     UserId = string.Empty,
-                    Email = "contoso@email.com"
-                }
+                    Email = "contoso@email.com",
+                    SignedInTenant = tenant
+                },
+                Tenant = tenant
             }
         };
         var groupResult = await groupRepository.AddLinkToGroupAsync(linkItem);

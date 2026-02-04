@@ -35,6 +35,133 @@ MTOA.Interfaces/
     └── IRecommendationService.cs   # AI recommendations
 ```
 
+## Interface Hierarchy
+
+```mermaid
+classDiagram
+    class IReadRepository~T~ {
+        <<interface>>
+        +GetAsync(id: string) Task~ReturnObject~T~~
+        +GetAsync() Task~List~T~~
+        +SearchAsync(searchTerm: string) Task~List~T~~
+    }
+    
+    class IDataRepository~T~ {
+        <<interface>>
+        +AddAsync(entity: T) Task~OperationStatus~T~~
+        +UpdateAsync(entity: T) Task~OperationStatus~T~~
+        +DeleteAsync(id: string) Task~OperationStatus~T~~
+    }
+    
+    class IGroupReadRepository {
+        <<interface>>
+        +GetForUserAsync(userId: string) Task~ReturnObject~List~Group~~~
+        +GetPublicGroupsAsync() Task~List~Group~~
+        +GetGroupWithLinksAsync(groupId: string) Task~ReturnObject~Group~~
+    }
+    
+    class ICategoryReadRepository {
+        <<interface>>
+        +GetAllCategoriesAsync() Task~List~Category~~
+        +GetCategoryByIdAsync(id: string) Task~ReturnObject~Category~~
+    }
+    
+    class IGroupRepository {
+        <<interface>>
+        +AddLinkToGroupAsync(linkItem: LinkItem) Task~OperationStatus~LinkItem~~
+        +RemoveLinkFromGroupAsync(groupId: string, linkId: string) Task~OperationStatus~bool~~
+        +AssociateCategoryAsync(groupId: string, categoryId: string) Task~OperationStatus~bool~~
+    }
+    
+    class IUserService {
+        <<interface>>
+        +GetUserByPhraseAsync(phrase: string) Task~ReturnObject~User~~
+        +CreateUserAsync(user: User) Task~OperationStatus~User~~
+    }
+    
+    class ISettingsService {
+        <<interface>>
+        +GetSettingsAsync(userId: string) Task~ReturnObject~AppSettings~~
+        +UpdateSettingsAsync(settings: AppSettings) Task~OperationStatus~AppSettings~~
+    }
+    
+    class IEmailService {
+        <<interface>>
+        +SendEmailAsync(to: string, subject: string, body: string) Task~bool~
+    }
+    
+    class ILinkGenerationService {
+        <<interface>>
+        +GenerateLinksAsync(topic: string, count: int) Task~LinkGenerationModel~
+    }
+    
+    class IRecommendationService {
+        <<interface>>
+        +GetRecommendationsAsync(context: string) Task~List~string~~
+    }
+    
+    IReadRepository~T~ <|-- IDataRepository~T~ : extends
+    IReadRepository~Group~ <|-- IGroupReadRepository : extends
+    IReadRepository~Category~ <|-- ICategoryReadRepository : extends
+    IDataRepository~Group~ <|-- IGroupRepository : extends
+    
+    style IReadRepository~T~ fill:#e1f5ff
+    style IDataRepository~T~ fill:#ffe1e1
+    style IGroupRepository fill:#e1ffe1
+    style ILinkGenerationService fill:#f5e1ff
+    style IRecommendationService fill:#f5e1ff
+```
+
+## Interface Implementations Map
+
+```mermaid
+graph TB
+    subgraph "Interfaces (MTOA.Interfaces)"
+        IReadRepo[IReadRepository&lt;T&gt;]
+        IDataRepo[IDataRepository&lt;T&gt;]
+        IGroupReadRepo[IGroupReadRepository]
+        ICategoryReadRepo[ICategoryReadRepository]
+        IGroupRepo[IGroupRepository]
+        IUserService[IUserService]
+        ISettingsService[ISettingsService]
+        IEmailService[IEmailService]
+        ILinkGenService[ILinkGenerationService]
+        IRecommendService[IRecommendationService]
+    end
+    
+    subgraph "Data.SQL Implementations"
+        BaseRepo[BaseRepository&lt;T&gt;]
+        GroupReadRepo[GroupReadRepository]
+        CategoryReadRepo[CategoryReadRepository]
+        GroupRepo[GroupRepository]
+        PhraseUserService[PhraseUserService]
+        SettingsService[SettingsService]
+    end
+    
+    subgraph "Data.AI Implementations"
+        LinkGenService[LinkGenerationService]
+        DataRecommendService[DataRecommendationService]
+    end
+    
+    subgraph "GeneralServices Implementations"
+        AcsEmailService[AcsEmailService]
+    end
+    
+    IDataRepo -.implements.-> BaseRepo
+    IGroupReadRepo -.implements.-> GroupReadRepo
+    ICategoryReadRepo -.implements.-> CategoryReadRepo
+    IGroupRepo -.implements.-> GroupRepo
+    IUserService -.implements.-> PhraseUserService
+    ISettingsService -.implements.-> SettingsService
+    IEmailService -.implements.-> AcsEmailService
+    ILinkGenService -.implements.-> LinkGenService
+    IRecommendService -.implements.-> DataRecommendService
+    
+    style BaseRepo fill:#bbf
+    style LinkGenService fill:#bfb
+    style AcsEmailService fill:#fbb
+```
+
 ## General Interfaces
 
 ### IDataRepository.cs
@@ -422,3 +549,31 @@ var repository = new GroupRepository(Options.Create(options));
 - [Data.AI Project](../MTOA.Data.AI/README.md) - AI service implementations
 - [Entities Project](../MTOA.Entities/README.md) - Domain models
 - [Shared Project](../MTOA.Shared/README.md) - Shared options
+
+## Microsoft Documentation Resources
+
+### Dependency Inversion and Interface Design
+- [Dependency inversion principle](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/architectural-principles#dependency-inversion)
+- [Interface-based programming](https://learn.microsoft.com/dotnet/csharp/fundamentals/types/interfaces)
+- [Dependency injection in .NET](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection)
+
+### Repository Pattern
+- [The Repository pattern](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design)
+- [Infrastructure persistence layer](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-implemenation-entity-framework-core)
+
+### CQRS Pattern
+- [CQRS pattern](https://learn.microsoft.com/azure/architecture/patterns/cqrs)
+- [Implement reads/queries in a CQRS microservice](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads)
+
+### Testing with Interfaces
+- [Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices)
+- [Moq documentation](https://github.com/moq/moq4)
+- [Testing controller logic in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/controllers/testing)
+
+### Design Patterns
+- [Common design patterns](https://learn.microsoft.com/dotnet/standard/design-guidelines/)
+- [Architectural patterns](https://learn.microsoft.com/azure/architecture/patterns/)
+
+### Async Programming
+- [Asynchronous programming patterns](https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/)
+- [Async return types](https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/async-return-types)

@@ -48,6 +48,102 @@ MTOA.Data.AI/
 └── LinkGenerationModelConverter.cs   # Response parsing
 ```
 
+## AI Integration Architecture
+
+```mermaid
+graph TB
+    subgraph "API Layer"
+        LinkGenAPI[MTOA.LinkGenerator.Api<br/>Controllers/Endpoints]
+    end
+    
+    subgraph "Service Interfaces"
+        IRecommendSvc[IRecommendationService]
+        ILinkGenSvc[ILinkGenerationService]
+        
+        LinkGenAPI --> IRecommendSvc
+        LinkGenAPI --> ILinkGenSvc
+    end
+    
+    subgraph "MTOA.Data.AI Implementation"
+        DataRecommendSvc[DataRecommendationService]
+        LinkGenSvc[LinkGenerationService]
+        Converter[LinkGenerationModelConverter<br/>JSON Parser]
+        
+        IRecommendSvc -.implements.-> DataRecommendSvc
+        ILinkGenSvc -.implements.-> LinkGenSvc
+        
+        LinkGenSvc --> Converter
+        DataRecommendSvc --> Converter
+    end
+    
+    subgraph "Azure OpenAI SDK"
+        OpenAIClient[AzureOpenAIClient]
+        ChatClient[ChatClient]
+        
+        DataRecommendSvc --> OpenAIClient
+        LinkGenSvc --> OpenAIClient
+        OpenAIClient --> ChatClient
+    end
+    
+    subgraph "Configuration"
+        AIOptions[AIOptions<br/>Endpoint, ApiKey<br/>DeploymentName]
+        
+        DataRecommendSvc --> AIOptions
+        LinkGenSvc --> AIOptions
+    end
+    
+    subgraph "Azure OpenAI Service"
+        GPT4[GPT-4 Model]
+        GPT35[GPT-3.5 Turbo]
+        
+        ChatClient --> GPT4
+        ChatClient --> GPT35
+    end
+    
+    subgraph "Response Flow"
+        Prompt[User Prompt<br/>Context]
+        Response[Structured JSON<br/>Response]
+        Model[LinkGenerationModel<br/>Parsed Result]
+        
+        Prompt --> ChatClient
+        ChatClient --> Response
+        Response --> Converter
+        Converter --> Model
+    end
+    
+    style DataRecommendSvc fill:#bfb
+    style LinkGenSvc fill:#bfb
+    style Converter fill:#fbf
+    style GPT4 fill:#f5e1ff
+    style GPT35 fill:#f5e1ff
+```
+
+## AI Request Flow
+
+```mermaid
+sequenceDiagram
+    participant API as API Endpoint
+    participant Svc as LinkGenerationService
+    participant Client as AzureOpenAIClient
+    participant OpenAI as Azure OpenAI
+    participant Conv as JSON Converter
+    
+    API->>Svc: GenerateLinksAsync(topic, count)
+    Svc->>Svc: Construct prompt with context
+    Svc->>Client: CompleteChatAsync(messages, options)
+    Client->>OpenAI: HTTP Request with prompt
+    OpenAI->>OpenAI: Process with GPT model
+    OpenAI->>Client: JSON response
+    Client->>Svc: ChatCompletion result
+    Svc->>Conv: Deserialize JSON to model
+    Conv->>Conv: Parse and validate structure
+    Conv->>Svc: LinkGenerationModel
+    Svc->>API: Return generated links
+    
+    Note over Svc,OpenAI: Rate limiting and retry logic
+    Note over Conv: Handles malformed responses
+```
+
 ## Dependencies
 
 ### Internal Projects
@@ -439,3 +535,35 @@ Track:
 - [Interfaces Project](../MTOA.Interfaces/README.md)
 - [Entities Project](../MTOA.Entities/README.md)
 - [LinkGenerator API](../MTOA.LinkGenerator.Api/README.md)
+
+## Microsoft Documentation Resources
+
+### Azure OpenAI Service
+- [Azure OpenAI Service overview](https://learn.microsoft.com/azure/ai-services/openai/overview)
+- [Quickstart: Get started with Azure OpenAI Service](https://learn.microsoft.com/azure/ai-services/openai/chatgpt-quickstart)
+- [Azure OpenAI Service models](https://learn.microsoft.com/azure/ai-services/openai/concepts/models)
+- [GPT-4 and GPT-4 Turbo](https://learn.microsoft.com/azure/ai-services/openai/concepts/models#gpt-4-and-gpt-4-turbo-models)
+- [GPT-3.5 Turbo](https://learn.microsoft.com/azure/ai-services/openai/concepts/models#gpt-35-models)
+
+### Azure.AI.OpenAI SDK
+- [Azure.AI.OpenAI client library for .NET](https://learn.microsoft.com/dotnet/api/overview/azure/ai.openai-readme)
+- [How to work with the ChatGPT and GPT-4 models](https://learn.microsoft.com/azure/ai-services/openai/how-to/chatgpt)
+- [Azure OpenAI Service REST API reference](https://learn.microsoft.com/azure/ai-services/openai/reference)
+
+### Prompt Engineering
+- [Introduction to prompt engineering](https://learn.microsoft.com/azure/ai-services/openai/concepts/prompt-engineering)
+- [System message framework and template recommendations](https://learn.microsoft.com/azure/ai-services/openai/concepts/system-message)
+- [Prompt engineering techniques](https://learn.microsoft.com/azure/ai-services/openai/concepts/advanced-prompt-engineering)
+
+### Security and Best Practices
+- [Azure OpenAI Service data, privacy, and security](https://learn.microsoft.com/legal/cognitive-services/openai/data-privacy)
+- [Manage Azure OpenAI Service quotas](https://learn.microsoft.com/azure/ai-services/openai/how-to/quota)
+- [Azure OpenAI Service abuse monitoring](https://learn.microsoft.com/azure/ai-services/openai/concepts/abuse-monitoring)
+
+### Cost Management
+- [Azure OpenAI Service pricing](https://azure.microsoft.com/pricing/details/cognitive-services/openai-service/)
+- [Plan and manage costs for Azure AI services](https://learn.microsoft.com/azure/ai-services/plan-manage-costs)
+
+### GitHub Resources
+- [Azure OpenAI Samples](https://github.com/Azure-Samples/openai)
+- [Azure OpenAI .NET Samples](https://github.com/Azure-Samples/openai-dotnet-samples)

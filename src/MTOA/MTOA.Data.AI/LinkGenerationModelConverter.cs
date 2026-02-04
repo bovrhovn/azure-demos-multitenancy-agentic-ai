@@ -8,7 +8,7 @@ namespace MTOA.Data.AI;
 
 public class LinkGenerationModelConverter : JsonConverter<LinkGenerationModel>
 {
-    public override LinkGenerationModel? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    public override LinkGenerationModel Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var doc = JsonDocument.ParseValue(ref reader);
         var root = doc.RootElement;

@@ -7,17 +7,24 @@ using MTOA.Interfaces.General;
 
 namespace MTOA.Data.SQL.General;
 
-public class GroupRepository(IDbConnection currentDbConnection, ILogger groupLogger)
-    : GroupReadRepository(currentDbConnection, groupLogger), IGroupRepository
+public class GroupRepository(IDbConnection currentDbConnection, ITenantContext groupTenantContext, ILogger groupLogger)
+    : GroupReadRepository(currentDbConnection, groupTenantContext, groupLogger), IGroupRepository
 {
     private readonly IDbConnection currentDbConnection = currentDbConnection;
     private readonly ILogger groupLogger = groupLogger;
+    private readonly ITenantContext _groupTenantContext = groupTenantContext;
 
     public async Task<OperationStatus<Group>> AddAsync(Group groupOfLinks)
     {
         groupLogger.LogInformation("Adding new Group with Name: {GroupName}", groupOfLinks.Name);
-        var query = "INSERT INTO Groups (Name, Description, DateCreated, IsPublic, UserId) " +
-                    "VALUES (@name, @desc,@dc,@isPublic,@userId); SELECT CAST(SCOPE_IDENTITY() as int);";
+        var tenantId = groupOfLinks.Tenant.TenantId;
+        if (string.IsNullOrEmpty(tenantId))
+        {
+            groupLogger.LogWarning("TenantId is null or empty. Adding context aware tenant id.");
+            tenantId = _groupTenantContext.TenantId;
+        }
+        var query = "INSERT INTO Groups (Name, Description, DateCreated, IsPublic, UserId, TenantId) " +
+                    "VALUES (@name, @desc,@dc,@isPublic,@userId, @tenantId); SELECT CAST(SCOPE_IDENTITY() as int);";
         try
         {
             var groupId = await currentDbConnection.QuerySingleAsync<int>(query, new
@@ -26,7 +33,8 @@ public class GroupRepository(IDbConnection currentDbConnection, ILogger groupLog
                 desc = groupOfLinks.Description,
                 dc = DateTime.Now,
                 isPublic = groupOfLinks.IsPublic,
-                userId = groupOfLinks.User.UserId
+                userId = groupOfLinks.User.UserId,
+                tenantId
             });
             groupOfLinks.GroupId = groupId.ToString();
             groupLogger.LogInformation("New Group inserted with GroupId {GroupId}.", groupId);
@@ -42,7 +50,7 @@ public class GroupRepository(IDbConnection currentDbConnection, ILogger groupLog
                     desc = linkItem.Description,
                     sourceLink = linkItem.SourceLink,
                     lastUpdated = linkItem.LastUpdated,
-                    groupId = groupId,
+                    groupId,
                     dateCreated = DateTime.Now
                 });
                 linkItem.LinkItemId = linkItemId.ToString();
@@ -74,14 +82,16 @@ public class GroupRepository(IDbConnection currentDbConnection, ILogger groupLog
         groupLogger.LogInformation("Updating Group with GroupId {GroupId}", linkGroup.GroupId);
         try
         {
+            var tenantId = linkGroup.Tenant.TenantId;
             var query = "UPDATE Groups SET Name = @name, Description = @desc, IsPublic = @isPublic " +
-                        "WHERE GroupId = @groupId";
+                        "WHERE GroupId = @groupId AND TenantId = @tenantId";
             await currentDbConnection.ExecuteAsync(query, new
             {
                 name = linkGroup.Name,
                 desc = linkGroup.Description,
                 isPublic = linkGroup.IsPublic,
-                groupId = linkGroup.GroupId
+                groupId = linkGroup.GroupId,
+                tenantId
             });
             //deleting existing link items
             query = "DELETE FROM LinkItems WHERE GroupId = @groupId";
@@ -188,7 +198,7 @@ public class GroupRepository(IDbConnection currentDbConnection, ILogger groupLog
                 desc = linkItem.Description,
                 sourceLink = linkItem.SourceLink,
                 lastUpdated = linkItem.LastUpdated,
-                groupId = groupId,
+                groupId,
                 dateCreated = DateTime.Now
             });
             linkItem.LinkItemId = linkItemId.ToString();

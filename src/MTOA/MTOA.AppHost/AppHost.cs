@@ -1,4 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
+
 //configure database connections with already DB and use created connection strings in appsettings.json
 var appdb = builder.AddConnectionString("MtoaDb", "Data__ConnectionString");
 //add existing foundry resource connection string
@@ -15,7 +16,7 @@ var linkGeneratorApi = builder.AddProject<Projects.MTOA_LinkGenerator_Api>("link
     .WithHttpHealthCheck("/health", endpointName: "rest-api")
     .WithReference(appdb)
     .WithReference(foundryResource);
-builder.AddProject<Projects.MTOA_LinkGenerator>("linkgenerator-web", launchProfileName: null)
+var webUI = builder.AddProject<Projects.MTOA_LinkGenerator>("linkgenerator-web", launchProfileName: null)
     .WithHttpsEndpoint(name: "webui", port: 7266, isProxied: false)
     .WithHttpHealthCheck("/health", endpointName: "webui")
     .WithUrlForEndpoint("webui", settings =>
@@ -26,4 +27,15 @@ builder.AddProject<Projects.MTOA_LinkGenerator>("linkgenerator-web", launchProfi
     .WithReference(appdb)
     .WithReference(linkGeneratorApi)
     .WaitFor(linkGeneratorApi);
+builder.AddProject<Projects.MTOA_TenantPicker>("mtoa-tenantpicker", launchProfileName: null)
+    .WithHttpsEndpoint(name: "tpui", port: 7267, isProxied: false)
+    .WithHttpHealthCheck("/health", endpointName: "tpui")
+    .WithUrlForEndpoint("tpui", settings =>
+    {
+        settings.DisplayText = "Tenant picker Web UI";
+        settings.DisplayLocation = UrlDisplayLocation.SummaryAndDetails;
+    })
+    .WithReference(appdb)
+    .WithReference(webUI)
+    .WaitFor(webUI);
 builder.Build().Run();

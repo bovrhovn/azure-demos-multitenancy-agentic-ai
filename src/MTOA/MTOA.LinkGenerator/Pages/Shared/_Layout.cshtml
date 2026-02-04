@@ -1,5 +1,7 @@
-﻿@using MTOA.LinkGenerator.User
+﻿@using MTOA.Interfaces.General
+@using MTOA.LinkGenerator.User
 @inject IUserDataContext UserDataContext
+@inject ITenantContext TenantContext
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +23,8 @@
 <header>
     <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
         <div class="container">
-            <a class="navbar-brand" asp-area="" asp-page="/Starter/Index">
+            <a class="navbar-brand" asp-area="" asp-page="/Starter/Index" asp-route-tenantId="@TenantContext.TenantId">MTOA
+                Link Generator
                 <img src="~/images/mtoa-80x80.png" alt="logo">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
@@ -32,10 +35,12 @@
             <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                 <ul class="navbar-nav flex-grow-1">
                     <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Starter/Index">Start generating</a>
+                        <a class="nav-link text-dark" asp-area="" asp-page="/Starter/Index"
+                           asp-route-tenantId="@TenantContext.TenantId">Start generating</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Search/Index">Search</a>
+                        <a class="nav-link text-dark" asp-area="" asp-page="/Search/Index"
+                           asp-route-tenantId="@TenantContext.TenantId">Search</a>
                     </li>
                 </ul>
                 <div class="align-content-end me-2">
@@ -56,9 +61,7 @@
                                         <hr class="dropdown-divider">
                                     </li>
                                     <li>
-                                        <a class="dropdown-item" asp-page="/Profile/Logout">
-                                            <b>Log me out</b>
-                                        </a>
+                                        <a class="dropdown-item" asp-page="/Profile/SignOut">Sign out</a>
                                     </li>
                                 </ul>
                             </li>
@@ -66,13 +69,13 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Profile/Login">Login <i
+                                <a class="nav-link text-dark" asp-area="MicrosoftIdentity" asp-page="/Account/SignIn">Login
+                                    <i
                                         class="fa-solid fa-user"></i></a>
                             </li>
                         }
                     </ul>
                 </div>
-
             </div>
         </div>
     </nav>

@@ -1,6 +1,7 @@
 ﻿@page
 @using MTOA.LinkGenerator.Helpers
 @using MTOA.LinkGenerator.User
+@using MTOA.Shared.General
 @model MTOA.LinkGenerator.Pages.Profile.MyPageModel
 @inject IUserDataContext UserDataContext
 
@@ -9,7 +10,7 @@
     ViewData["Title"] = "My Profile - " + currentUser.Email;
 }
 
-@if (TempData[StringHelper.MessageInfo]!= null)
+@if (TempData[StringHelper.MessageInfo] != null)
 {
     <div class="alert alert-info" role="alert">
         @TempData[StringHelper.MessageInfo]
@@ -17,14 +18,19 @@
 }
 
 <form method="post">
-    <input type="hidden" asp-for="UserAppSettings.AppSettingsId" />
+    <input type="hidden" asp-for="UserAppSettings.AppSettingsId"/>
     <div class="mb-3">
         <label for="email" class="form-label">Email address to send data from</label>
         <input type="email" required="required" class="form-control" id="email" asp-for="UserAppSettings.FromEmail">
     </div>
+    <div class="mb-3">
+        <label for="deployment" class="form-label">Deployment from company to use</label>
+        <input type="text" readonly="readonly" class="form-control" id="deployment"
+               asp-for="UserAppSettings.Deployment">
+    </div>
     <button class="btn btn-secondary">Save settings <i class="fa-solid fa-floppy-disk"></i></button>
 </form>
-<hr />
+<hr/>
 <div id="app">
     <p class="text-muted font-weight-medium p-4" v-if="message">{{ message }}</p>
     <div class="form-floating mb-3">
@@ -91,6 +97,15 @@
     @await Html.PartialAsync("_Vuetify")
 
     <script type="text/javascript">
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+            let tenantId = '@currentUser.TenantId';
+            let tenantHeader = '@GeneralStrings.TenantIdHeader';
+            const headers = new Headers(init.headers || {});
+            if (tenantId) headers.set(tenantHeader, tenantId);
+
+            return originalFetch(input, {...init, headers});
+        };
         const {createApp, ref} = Vue;
         const {createVuetify} = Vuetify;
         const vuetify = createVuetify({
@@ -142,7 +157,7 @@
         function deleteGroupRedirection(groupId) {
             const url = '/Groups/Delete/' + groupId;
             console.log(url)
-            window.location.replace(url);      
+            window.location.replace(url);
         }
 
         function loadData() {
@@ -172,6 +187,7 @@
         }
     </script>
 }
+
 @section Head
 {
     @await Html.PartialAsync("_VuetifyStyles")

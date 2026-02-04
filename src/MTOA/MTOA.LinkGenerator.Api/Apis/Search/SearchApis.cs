@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using MTOA.Interfaces.General;
 using MTOA.Interfaces.Read;
 
 namespace MTOA.LinkGenerator.Api.Apis.Search;

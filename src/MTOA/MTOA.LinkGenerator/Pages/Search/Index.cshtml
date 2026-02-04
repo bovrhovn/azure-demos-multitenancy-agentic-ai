@@ -1,11 +1,15 @@
 ﻿@page
+@using MTOA.Interfaces.General
 @using MTOA.LinkGenerator.User
-@using MTOA.Shared
+@using MTOA.Shared.General
+@using MTOA.Shared.Routes
 @model MTOA.LinkGenerator.Pages.Search.IndexPageModel
 @inject IConfiguration Configuration
 @inject IUserDataContext UserDataContext
+@inject ITenantContext TenantContext
 @{
     var apiBaseUrl = Configuration["LINKGENERATOR_API_REST_API"];
+    var currentTenant = TenantContext.TenantId;
     ViewData["Title"] = "Search Links";
 }
 
@@ -73,6 +77,15 @@
     @await Html.PartialAsync("_Vuetify")
 
     <script type="text/javascript">
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+            let tenantId = '@currentTenant';
+            let tenantHeader = '@GeneralStrings.TenantIdHeader';
+            const headers = new Headers(init.headers || {});
+            if (tenantId) headers.set(tenantHeader, tenantId);
+
+            return originalFetch(input, {...init, headers});
+        };
         const {createApp, ref} = Vue;
         const {createVuetify} = Vuetify;
         const vuetify = createVuetify({
@@ -92,7 +105,7 @@
                 return {
                     query,
                     message,
-                    links, 
+                    links,
                     isLoading,
                     searchLinks
                 }
